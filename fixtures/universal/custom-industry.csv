@@ -1,0 +1,3 @@
+Case Token,Workflow Stage,Flagged,Measured Value,Effective On,External Payload
+CASE-0001,queued,true,18.75,2026-11-30,"{\"source\":\"partner\",\"batch\":7}"
+CASE-0002,review,false,0.00,2026-12-01,"{\"source\":\"manual\",\"batch\":8}"
