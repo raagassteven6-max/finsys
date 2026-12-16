@@ -54,6 +54,30 @@
     }
     return 'string';
   }
+  function parseDelimited(text,delimiter){
+    const source=String(text??'').replace(/^\uFEFF/,'');
+    if(!source.trim())throw new Error('Delimited file is empty.');
+    if(!delimiter){
+      const first=source.split(/\r?\n/,1)[0]||'',candidates=[',',';','\t','|'];
+      const counts=candidates.map(d=>{let n=0,q=false;for(let i=0;i<first.length;i++){if(first[i]==='"')q=!q;else if(first[i]===d&&!q)n++;}return{d,n};});
+      delimiter=counts.sort((a,b)=>b.n-a.n)[0].d;
+    }
+    const rows=[];let row=[],value='',quoted=false;
+    for(let i=0;i<source.length;i++){
+      const ch=source[i];
+      if(ch==='"'&&quoted&&source[i+1]==='"'){value+='"';i++;}
+      else if(ch==='"')quoted=!quoted;
+      else if(ch===delimiter&&!quoted){row.push(value);value='';}
+      else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&source[i+1]==='\n')i++;row.push(value);if(row.some(v=>v!==''))rows.push(row);row=[];value='';}
+      else value+=ch;
+    }
+    if(quoted)throw new Error('Delimited file has an unclosed quoted field.');
+    row.push(value);if(row.some(v=>v!==''))rows.push(row);
+    if(!rows.length)throw new Error('Delimited file contains no records.');
+    const headers=rows.shift().map(v=>String(v).trim()),seen=new Set();
+    headers.forEach(h=>{if(!h)throw new Error('Blank column header.');const k=norm(h);if(seen.has(k))throw new Error('Duplicate header: '+h);seen.add(k);});
+    return {headers,rows:rows.map(r=>headers.map((_,i)=>r[i]??'')),delimiter};
+  }
   function uniqueCount(values){return new Set(values.filter(v=>!isBlank(v)).map(v=>String(v))).size;}
   function profile(headers,rows,meta={}){
     if(!Array.isArray(headers)||!headers.length)throw new Error('A dataset needs at least one column header.');
@@ -139,5 +163,5 @@
     return {compatible:!missing.length&&!incompatible.length,missing,incompatible};
   }
   function profileKey(schema){return schema.fields.map(f=>[norm(f.source_header),f.name,f.type,f.semantic_concept].join(':')).join('|');}
-  root.UniversalData={VERSION,norm,slug,semantic,inferType,profile,mapRows,applyFieldMappings,validate,checkRequirements,profileKey};
+  root.UniversalData={VERSION,norm,slug,semantic,inferType,parseDelimited,profile,mapRows,applyFieldMappings,validate,checkRequirements,profileKey};
 })(window);
