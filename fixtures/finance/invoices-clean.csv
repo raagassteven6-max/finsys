@@ -1,0 +1,5 @@
+invoice_number,vendor,date,total,currency,status
+INV-2001,Northwind Property Services,2026-10-01,1250.00,USD,approved
+INV-2002,Harbor Cleaning Co,2026-10-02,420.25,USD,open
+INV-2003,Metro Repairs,2026-10-03,-85.00,USD,credit
+INV-2004,Metro Repairs,2026-10-04,150.125,KWD,approved
