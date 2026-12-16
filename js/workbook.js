@@ -58,3 +58,5 @@ const WorkbookProcessor = (() => {
   function rows(sheetName){if(!state.workbook?.Sheets[sheetName])throw new Error('Worksheet not found.');const meta=state.sheets.find(s=>s.name===sheetName),matrix=XLSX.utils.sheet_to_json(state.workbook.Sheets[sheetName],{header:1,defval:'',raw:false});return{headers:meta.headers,rows:matrix.slice(meta.headerRow).filter(r=>r.some(v=>String(v??'').trim()!=='')),firstRow:meta.headerRow+1};}\n  function snapshot(){return {sourceName:state.source?.name||null,sheets:state.sheets,issues:state.issues,patches:state.patches};}
   return {load,inspect:()=>state.sheets,validate:()=>state.issues,rows,setCell,exportFile,download,snapshot};
 })();
+
+window.WorkbookProcessor=WorkbookProcessor;
