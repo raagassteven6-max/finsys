@@ -16,11 +16,11 @@ function refreshSharedEngines(){
  return failures;
 }
 const ENGINE_CONTRACTS=[
- {name:'Invoice matcher',requires:[{concept:'invoice_number',type:'string'},{concept:'transaction_amount',type:'number'},{concept:'transaction_date',type:'date'}]},
- {name:'Bank reconciliation',requires:[{concept:'account_id',type:'identifier',optional:true},{concept:'transaction_amount',type:'number'},{concept:'transaction_date',type:'date'}]},
- {name:'Payroll analysis',requires:[{concept:'person_name',type:'string'},{concept:'transaction_amount',type:'number'}]},
- {name:'Property revenue analysis',requires:[{concept:'reservation_id',type:'string'},{concept:'transaction_amount',type:'number'}]},
- {name:'Generic data calculator',requires:[{concept:'custom',type:'any',optional:true}]},
+ {name:'Invoice matcher',requires:[{concept:'invoice_number',type:'string'},{anyOf:['transaction_amount','gross_amount','net_amount'],type:'number'},{concept:'transaction_date',type:'date'}]},
+ {name:'Bank reconciliation',requires:[{anyOf:['transaction_amount','debit_amount','credit_amount'],type:'number'},{concept:'transaction_date',type:'date'},{concept:'account_id',type:'identifier',optional:true}]},
+ {name:'Payroll analysis',requires:[{concept:'person_name',type:'string'},{concept:'salary_amount',type:'number'}]},
+ {name:'Property revenue analysis',requires:[{concept:'reservation_id',type:'string'},{anyOf:['transaction_amount','gross_amount','net_amount'],type:'number'}]},
+ {name:'Generic data calculator',requires:[]},
  {name:'Generic duplicate inspector',requires:[]}
 ];
 function activateDataset(id){
