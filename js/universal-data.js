@@ -110,7 +110,7 @@
       return {
         field_id:'f_'+(index+1),source_header:label,name:slug(label),label,
         type,semantic_concept:semantic(label),nullable:nonblank.length!==vals.length,
-        required:false,unique:unique===nonblank.length&&nonblank.length>0,
+        required:false,unique:false,
         confidence:nonblank.length?Math.min(0.99,0.72+(nonblank.length/Math.max(1,vals.length))*0.2):0.25,
         samples:nonblank.slice(0,5).map(v=>v instanceof Date?v.toISOString():v),
         distinct_count:unique,non_null_count:nonblank.length,total_count:vals.length
@@ -153,7 +153,7 @@
     for(const f of schema.fields){
       const vals=records.map(r=>r.values[f.name]);
       if(f.required)vals.forEach((v,i)=>{if(isBlank(v))issues.push({row:i+1,field:f.name,severity:'error',code:'required',message:'Required value is blank.'});});
-      if(f.unique){const seen=new Set();vals.forEach((v,i)=>{if(isBlank(v))return;const k=String(v);if(seen.has(k))issues.push({row:i+1,field:f.name,severity:'warning',code:'duplicate',message:'Value is not unique.'});seen.add(k);});}
+      if(f.unique){const seen=new Set();vals.forEach((v,i)=>{if(isBlank(v))return;const k=String(v);if(seen.has(k))issues.push({row:i+1,field:f.name,severity:'error',code:'duplicate',message:'Value must be unique; this value appears more than once.'});seen.add(k);});}
       if(f.type==='integer')vals.forEach((v,i)=>{if(!isBlank(v)&&!Number.isInteger(Number(v)))issues.push({row:i+1,field:f.name,severity:'error',code:'type',message:'Expected an integer.'});});
       if(f.type==='decimal'||f.type==='percentage')vals.forEach((v,i)=>{if(!isBlank(v)&&!Number.isFinite(Number(String(v).replace(/,/g,''))))issues.push({row:i+1,field:f.name,severity:'error',code:'type',message:'Expected a numeric value.'});});
       if(f.type==='boolean')vals.forEach((v,i)=>{if(!isBlank(v)&&typeof v!=='boolean'&&!/^(true|false|yes|no)$/i.test(String(v)))issues.push({row:i+1,field:f.name,severity:'error',code:'type',message:'Expected a boolean value.'});});
