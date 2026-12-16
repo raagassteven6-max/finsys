@@ -179,6 +179,37 @@
     }
     return {compatible:!missing.length&&!incompatible.length,missing,incompatible};
   }
+  function evolveSchema(previous,nextFields,options={}){
+    if(!previous||!Array.isArray(previous.fields))throw new Error('A previous schema is required.');
+    const next={...JSON.parse(JSON.stringify(previous)),fields:JSON.parse(JSON.stringify(nextFields)),version:Number(previous.version||1)+1,updated_at:new Date().toISOString(),change_summary:options.changeSummary||'Schema evolved'};
+    const names=new Set();for(const f of next.fields){if(!f.name||names.has(f.name))throw new Error('Schema field names must be present and unique.');names.add(f.name);}
+    return next;
+  }
+  function validateRelationships(datasets,relationships){
+    const byName=new Map(datasets.map(d=>[d.name,d]));
+    const issues=[];
+    for(const rel of relationships||[]){
+      const from=byName.get(rel.from?.dataset),to=byName.get(rel.to?.dataset);
+      if(!from||!to){issues.push({severity:'error',code:'missing_dataset',relationship:rel.relationship_id||null});continue;}
+      const sourceField=from.schema.fields.find(f=>f.name===rel.from.field),targetField=to.schema.fields.find(f=>f.name===rel.to.field);
+      if(!sourceField||!targetField){issues.push({severity:'error',code:'missing_field',relationship:rel.relationship_id||null});continue;}
+      const targetValues=new Set(to.records.map(r=>r.values[targetField.name]).filter(v=>!isBlank(v)).map(String));
+      const sourceValues=from.records.map(r=>r.values[sourceField.name]);
+      sourceValues.forEach((v,i)=>{if(!isBlank(v)&&!targetValues.has(String(v)))issues.push({severity:'error',code:'orphan_reference',dataset:from.name,row:i+1,field:sourceField.name,value:String(v)});});
+      if(rel.type==='one_to_one'||rel.type==='one_to_many'){
+        const seen=new Set();sourceValues.forEach((v,i)=>{if(isBlank(v))return;const k=String(v);if(seen.has(k))issues.push({severity:'warning',code:'cardinality_violation',dataset:from.name,row:i+1,field:sourceField.name,value:k});seen.add(k);});
+      }
+    }
+    return issues;
+  }
+  function adaptRecords(records,schema,requirements){
+    const compatibility=checkRequirements(schema,requirements||[]);
+    if(!compatibility.compatible)return {compatible:false,...compatibility,records:[]};
+    return {compatible:true,missing:[],incompatible:[],records:records.map(record=>{
+      const projected={};for(const field of schema.fields)projected[field.semantic_concept]=record.values[field.name];
+      return {record_id:record.record_id,values:projected,raw_values:record.raw_values,source:record.source};
+    })};
+  }
   function profileKey(schema){return schema.fields.map(f=>[norm(f.source_header),f.name,f.type,f.semantic_concept].join(':')).join('|');}
-  root.UniversalData={VERSION,norm,slug,semantic,inferType,parseDelimited,profile,mapRows,applyFieldMappings,validate,checkRequirements,profileKey};
+  root.UniversalData={VERSION,norm,slug,semantic,inferType,parseDelimited,profile,mapRows,applyFieldMappings,validate,checkRequirements,evolveSchema,validateRelationships,adaptRecords,profileKey};
 })(window);
