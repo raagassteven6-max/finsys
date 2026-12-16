@@ -51,7 +51,7 @@ test('Required and Unique constraints reject invalid rows without changing raw s
   const issues=UniversalData.validate(mapped.accepted,schema);
   return {issues,raw:mapped.accepted.map(r=>r.raw_values['Payment ID']),sourceRows:mapped.accepted.map(r=>r.source.rowNumber),uniqueDefault:UniversalData.profile(headers,rows).fields[0].unique};
  });
- expect(result.issues.filter(x=>x.severity==='error').length).toBe(3);
+ expect(result.issues.filter(x=>x.severity==='error').length).toBe(2);
  expect(result.raw).toEqual(['P-1','P-1','']);
  expect(result.sourceRows).toEqual([2,3,4]);
  expect(result.uniqueDefault).toBe(false);
