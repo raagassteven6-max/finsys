@@ -1,0 +1,3 @@
+SKU,Product Description,Warehouse Code,Qty On Hand,Reorder Level,Unit Cost,Unit Price,Last Counted
+000012,Widget A,WH-NORTH,125,20,19.95,29.99,2026-11-30
+000013,Widget B,WH-SOUTH,8,15,42.50,64.00,2026-11-30
