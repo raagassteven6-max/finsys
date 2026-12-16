@@ -552,17 +552,17 @@
 
             <div class="bg-m3-surfaceContainerLow rounded-2xl p-6 space-y-5">
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Sheet Name</label><input type="text" id="patch-sheet" value="Ledger_2026" class="m3-input w-full font-mono text-sm"></div>
-                <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Cell Ref</label><input type="text" id="patch-cell" value="D2" class="m3-input w-full font-mono text-sm"></div>
-                <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Old Value</label><input type="text" id="patch-old" value="$1,250.00" class="m3-input w-full font-mono text-sm"></div>
-                <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">New Value</label><input type="text" id="patch-new" value="$1,500.00" class="m3-input w-full font-mono text-sm"></div>
-                <div class="sm:col-span-2"><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Reason</label><input type="text" id="patch-reason" value="Transposition fix" class="m3-input w-full text-sm"></div>
+                <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Sheet Name</label><input type="text" id="patch-sheet" value="" class="m3-input w-full font-mono text-sm"></div>
+                <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Cell Ref</label><input type="text" id="patch-cell" value="" class="m3-input w-full font-mono text-sm"></div>
+                <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Old Value</label><input type="text" id="patch-old" value="" class="m3-input w-full font-mono text-sm"></div>
+                <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">New Value</label><input type="text" id="patch-new" value="" class="m3-input w-full font-mono text-sm"></div>
+                <div class="sm:col-span-2"><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Reason</label><input type="text" id="patch-reason" value="" class="m3-input w-full text-sm"></div>
               </div>
 
               <div class="flex flex-wrap items-center gap-3 pt-2">
                 <button onclick="addPatchProposal()" class="bg-m3-primary hover:bg-m3-primary/90 text-m3-onPrimary px-6 py-2.5 rounded-full text-sm font-medium m3-transition shadow-sm cursor-pointer">+ Enqueue Edit</button>
                 <button onclick="clearPatchQueue()" class="bg-transparent border border-m3-outline hover:bg-m3-surfaceVariant/50 text-m3-onSurface px-6 py-2.5 rounded-full text-sm font-medium m3-transition cursor-pointer">Clear Queue</button>
-                <button onclick="executeApplyPatch()" class="bg-green-700 hover:bg-green-800 text-white px-6 py-2.5 rounded-full text-sm font-medium m3-transition shadow-sm cursor-pointer">💾 Write Changes to File</button>
+                <button onclick="executeApplyPatch()" disabled title="Workbook writer unavailable" class="bg-green-700 hover:bg-green-800 text-white px-6 py-2.5 rounded-full text-sm font-medium m3-transition shadow-sm cursor-pointer">💾 Write Changes to File</button>
               </div>
             </div>
             <div id="out-patch-results" class="space-y-4"></div>
@@ -669,10 +669,10 @@
         <h3 class="text-xl font-medium text-m3-onSurface">Import Financial Documents</h3>
         <button onclick="closeModal('upload-modal')" class="p-2 rounded-full text-m3-onSurfaceVariant hover:bg-m3-onSurfaceVariant/10 m3-transition cursor-pointer">✕</button>
       </div>
-      <div class="border-2 border-dashed border-m3-outline bg-m3-surfaceContainerLow p-10 text-center space-y-3 rounded-2xl cursor-pointer hover:bg-m3-surfaceContainer m3-transition" onclick="simulateFileUpload()">
+      <div class="border-2 border-dashed border-m3-outline bg-m3-surfaceContainerLow p-10 text-center space-y-3 rounded-2xl cursor-pointer hover:bg-m3-surfaceContainer m3-transition" >
         <svg class="w-12 h-12 fill-m3-primary mx-auto" viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
-        <div class="text-base font-medium text-m3-onSurface">Click or Drag Files Here</div>
-        <div class="text-xs text-m3-onSurfaceVariant font-mono">.XLSX, .CSV, .JSON, .PDF Supported</div>
+        <label for="files-input" class="text-base font-medium text-m3-primary cursor-pointer">Choose a CSV or JSON file in the File Manager</label>
+        <div class="text-xs text-m3-onSurfaceVariant font-mono">.CSV and .JSON are parsed. XLSX/PDF are stored only.</div>
       </div>
       <div id="upload-status-msg" class="hidden mt-4 p-4 bg-green-100 text-green-900 rounded-xl text-sm font-medium"></div>
       <div class="flex justify-end gap-3 mt-8">

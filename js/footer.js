@@ -10,8 +10,8 @@
     privacy: ['Privacy Policy', [
       'FinSys VA processes the files and records you import in order to run reconciliation, matching, duplicate and discrepancy analysis.',
       'Imported financial data is used only to provide these functions. Data is not sold or shared with third parties for advertising.',
-      'Audit logs record engine runs and patches so changes can be reviewed and undone.',
-      'You may request removal of your imported data at any time through the File Manager or by contacting the owner.'
+      'This browser prototype keeps records in memory for the current page session. Persistent audit logs and patch rollback are not implemented.',
+      'Refreshing or closing the page clears in-memory records.'
     ]],
     disclaimer: ['Disclaimer', [
       'FinSys VA is an analytical tool and does not provide accounting, tax, audit or legal advice.',

@@ -100,16 +100,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-// MODALS & MOCKS
-function openModal(modalId) {
-  const m = document.getElementById(modalId); m.classList.remove('hidden'); setTimeout(() => m.classList.remove('opacity-0'), 10);
-}
-function closeModal(modalId) {
-  const m = document.getElementById(modalId); m.classList.add('opacity-0'); setTimeout(() => m.classList.add('hidden'), 300);
-}
-function simulateFileUpload() {
-  const msg = document.getElementById('upload-status-msg');
-  msg.classList.remove('hidden');
-  msg.innerHTML = `✓ Parsed 'ledger.xlsx' (4,280 rows). Convered to integer cents.`;
-  setTimeout(() => { closeModal('upload-modal'); msg.classList.add('hidden'); }, 2000);
-}
+// Modal controls. File imports are handled by js/files.js.
+function openModal(id){const m=document.getElementById(id);if(m)m.classList.remove('hidden')}
+function closeModal(id){const m=document.getElementById(id);if(m)m.classList.add('hidden')}

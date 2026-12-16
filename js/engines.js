@@ -1,71 +1,17 @@
-// FinSys VA — engine scripts (overview, matcher, resolver, duplicates, calculator, gap finder, patch editor)
-// ENGINE SCRIPTS
-function renderOverviewTable() {
-  document.getElementById('overview-table-body').innerHTML = SYSTEM_STATE.ledger.map(r => `
-    <tr class="m3-table-row hover:bg-m3-surfaceContainerLowest transition-colors">
-      <td class="p-4 pl-6 font-mono text-m3-primary font-bold text-xs">${r.record_id}</td>
-      <td class="p-4 text-m3-onSurfaceVariant">${r.sheet_name}</td>
-      <td class="p-4 font-mono font-medium">${r.invoice_number}</td>
-      <td class="p-4 font-medium">${r.client}</td>
-      <td class="p-4 font-mono text-m3-onSurfaceVariant text-xs">${r.date}</td>
-      <td class="p-4 font-mono text-right font-medium">$${(r.amount_minor / 100).toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
-      <td class="p-4 pr-6 text-center">
-        ${r.status === 'reconciled' ? '<span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs font-medium">Reconciled</span>'
-        : r.status === 'duplicate_flagged' ? '<span class="bg-red-100 text-red-800 px-3 py-1 rounded-full text-xs font-medium">Duplicate</span>'
-        : '<span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-xs font-medium">Pending</span>'}
-      </td>
-    </tr>`).join('');
-}
-
-function filterOverviewTable() {
-  const q = document.getElementById('overview-search').value.toLowerCase();
-  document.querySelectorAll('#overview-table-body tr').forEach(row => { row.style.display = row.innerText.toLowerCase().includes(q) ? '' : 'none'; });
-}
-
-function runAllQuickChecks() { alert("M3 Diagnostic Complete.\n• Cents Math: Operational\n• Reconciled: 2 Pairs\n• Duplicates: 1 Flagged"); }
-
-function runMatchEngine() {
-  const matched = SYSTEM_STATE.ledger.filter(r => SYSTEM_STATE.invoices.some(i => i.invoice_number === r.invoice_number));
-  document.getElementById('out-matcher-results').innerHTML = `<div class="bg-m3-surfaceContainerLow p-4 rounded-xl border border-m3-outline text-sm">Found <strong>${matched.length}</strong> exact matches.</div>`;
-}
-
-function runEntityResolver() {
-  const q = document.getElementById('resolver-q').value.trim();
-  document.getElementById('out-resolver-results').innerHTML = `<div class="bg-m3-surfaceContainerLow p-4 rounded-xl border border-m3-outline text-sm">Resolved Party: <strong>${q || 'ALL'}</strong> (100% Confidence)</div>`;
-}
-function clearEntityResolverInputs() { document.getElementById('resolver-q').value=''; document.getElementById('resolver-phone').value=''; document.getElementById('resolver-address').value=''; runEntityResolver(); }
-
-function runDuplicateScan() {
-  document.getElementById('out-dup-results').innerHTML = `<div class="bg-m3-errorContainer text-m3-onErrorContainer p-4 rounded-xl text-sm font-medium">Cluster 01: Identical Invoice Number 'INV-2026-001' found 2 times.</div>`;
-}
-
-function runCalculatorEngine() {
-  const op = document.getElementById('calc-op').value;
-  const total = SYSTEM_STATE.ledger.reduce((a, b) => a + b.amount_minor, 0);
-  document.getElementById('out-calc-results').innerHTML = `<div class="text-center p-6 bg-m3-primaryContainer text-m3-onPrimaryContainer rounded-3xl"><div class="text-sm font-medium uppercase mb-2">Operation: ${op}</div><div class="text-4xl font-mono font-bold">$${(total/100).toLocaleString('en-US', {minimumFractionDigits: 2})}</div></div>`;
-}
-
-function runGapFinderEngine() {
-  document.getElementById('out-gap-results').innerHTML = `<div class="bg-green-100 text-green-900 p-4 rounded-xl text-sm font-medium">2 Candidate Combinations Found matching $1,250.00 exactly.</div>`;
-}
-
-function addPatchProposal() {
-  SYSTEM_STATE.patchQueue.push({
-    sheet: document.getElementById('patch-sheet').value, cell: document.getElementById('patch-cell').value,
-    oldVal: document.getElementById('patch-old').value, newVal: document.getElementById('patch-new').value,
-    reason: document.getElementById('patch-reason').value
-  }); updatePatchView();
-}
-function clearPatchQueue() { SYSTEM_STATE.patchQueue = []; updatePatchView(); }
-function updatePatchView() {
-  const out = document.getElementById('out-patch-results');
-  if (!SYSTEM_STATE.patchQueue.length) { out.innerHTML = `<div class="text-sm text-m3-onSurfaceVariant">Queue empty.</div>`; return; }
-  out.innerHTML = `<div class="bg-m3-surfaceContainerLowest border border-m3-surfaceVariant rounded-2xl p-4 text-sm font-mono overflow-x-auto">
-    ${SYSTEM_STATE.patchQueue.map(p => `<div>[${p.sheet}] ${p.cell}: <span class="line-through text-red-500">${p.oldVal}</span> -> <span class="text-green-600 font-bold">${p.newVal}</span></div>`).join('')}
-  </div>`;
-}
-function executeApplyPatch() {
-  if (!SYSTEM_STATE.patchQueue.length) return alert("Queue empty");
-  document.getElementById('out-patch-results').innerHTML = `<div class="bg-green-100 text-green-900 p-4 rounded-xl text-sm font-medium">✓ Patched File Written Safely.</div>`;
-  SYSTEM_STATE.patchQueue = [];
-}
+// Data-driven FinSys engines. No synthetic records or fabricated success states.
+const escHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id), norm=v=>String(v??'').normalize('NFKC').trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+const fmt=(n,c='USD')=>new Intl.NumberFormat(undefined,{style:'currency',currency:c}).format(n/100);
+function renderOverviewTable(){const b=$('overview-table-body');b.innerHTML=SYSTEM_STATE.ledger.length?SYSTEM_STATE.ledger.map(r=>'<tr><td>'+escHTML(r.record_id)+'</td><td>'+escHTML(r.sheet_name||'Imported')+'</td><td>'+escHTML(r.invoice_number)+'</td><td>'+escHTML(r.client)+'</td><td>'+escHTML(r.date)+'</td><td>'+fmt(r.amount_minor,r.currency||'USD')+'</td><td>'+escHTML(r.status||'unreviewed')+'</td></tr>').join(''):'<tr><td colspan="7">No imported ledger records.</td></tr>';}
+function filterOverviewTable(){const q=$('overview-search').value.toLowerCase();document.querySelectorAll('#overview-table-body tr').forEach(r=>r.style.display=r.innerText.toLowerCase().includes(q)?'':'none');}
+function runAllQuickChecks(){alert('Loaded '+SYSTEM_STATE.ledger.length+' ledger and '+SYSTEM_STATE.invoices.length+' invoice records. No audit diagnostic or persistent audit log is implemented.');}
+function runMatchEngine(){const tol=Math.max(0,Number($('match-input-tol').value||0))*100,days=Math.max(0,Number($('match-input-window').value||0)),filter=norm($('match-input-filter').value),used=new Set(),rows=[];SYSTEM_STATE.ledger.forEach(l=>{if(filter&&!norm(l.client).includes(filter))return;const c=SYSTEM_STATE.invoices.map((i,n)=>({i,n})).filter(x=>!used.has(x.n)&&norm(x.i.invoice_number)===norm(l.invoice_number));const hit=c.find(x=>(x.i.currency||'USD')===(l.currency||'USD')&&Math.abs(Number(x.i.total_minor)-Number(l.amount_minor))<=tol&&(!x.i.date||!l.date||Math.abs((Date.parse(x.i.date)-Date.parse(l.date))/86400000)<=days));if(hit)used.add(hit.n);rows.push('<div class="p-3 border rounded-xl"><b>'+(hit?'Matched':'Unmatched')+'</b> '+escHTML(l.invoice_number)+' · '+(hit?'Invoice number, currency, amount and date controls satisfied.':c.length?'Candidate failed amount/currency/date controls.':'No unused exact invoice candidate.')+'</div>');});$('out-matcher-results').innerHTML=rows.join('')||'No imported records to match.';}
+function runEntityResolver(){const q=norm($('resolver-q').value),names=[...new Set(SYSTEM_STATE.ledger.map(r=>r.client))].filter(n=>!q||norm(n)===q);$('out-resolver-results').textContent=names.length?'Exact normalized matches: '+names.join(', '):'No exact match. Fuzzy identity scoring is not implemented.';}
+function clearEntityResolverInputs(){['resolver-q','resolver-phone','resolver-address'].forEach(id=>$(id).value='');runEntityResolver();}
+function runDuplicateScan(){const m=new Map();SYSTEM_STATE.ledger.forEach(r=>{const k=[norm(r.invoice_number),norm(r.client),r.currency||'USD',r.amount_minor,r.date].join('|');m.set(k,[...(m.get(k)||[]),r]);});const d=[...m.values()].filter(g=>g.length>1);$('out-dup-results').innerHTML=d.length?d.map(g=>'<div class="p-3 border rounded-xl">Potential exact duplicate: '+g.map(r=>escHTML(r.record_id)).join(', ')+'</div>').join(''):'No exact duplicate groups found.';}
+function runCalculatorEngine(){const op=$('calc-op').value,c=$('calc-curr').value.trim().toUpperCase(),field=$('calc-group-field').value.trim(),rs=SYSTEM_STATE.ledger.filter(r=>(r.currency||'USD')===c&&r.status!=='duplicate_flagged'),a=rs.map(r=>Number(r.amount_minor));if(a.some(n=>!Number.isSafeInteger(n))){$('out-calc-results').textContent='Invalid amount. Calculation stopped.';return;}const val=op==='count'?String(rs.length):op==='average'?(rs.length?fmt(Math.round(a.reduce((x,y)=>x+y,0)/rs.length),c):'No records'):fmt(a.reduce((x,y)=>x+y,0),c);let groups='';if(field&&rs.length){const g={};rs.forEach(r=>g[r[field]??'(blank)']=(g[r[field]??'(blank)']||0)+r.amount_minor);groups=Object.entries(g).map(([k,v])=>'<div>'+escHTML(k)+': '+fmt(v,c)+'</div>').join('');}$('out-calc-results').innerHTML='<div class="p-5 rounded-2xl bg-m3-primaryContainer">Operation: '+escHTML(op)+' · '+escHTML(c)+' · duplicate-flagged excluded<br><strong>'+escHTML(val)+'</strong>'+groups+'</div>';}
+function runGapFinderEngine(){const t=Math.round(Number($('gap-target').value.replace(/,/g,''))*100),tol=Math.max(0,Math.round(Number($('gap-tol').value.replace(/,/g,''))*100)),k=Math.min(8,Math.max(1,Number($('gap-maxk').value)||1)),v=SYSTEM_STATE.ledger.filter(r=>r.status!=='duplicate_flagged'&&Number.isSafeInteger(Number(r.amount_minor))&&r.amount_minor>0);if(!Number.isSafeInteger(t)||t<=0){$('out-gap-results').textContent='Enter a positive target amount.';return;}let found=[];function go(i,s,p){if(found.length>=20)return;if(p.length&&Math.abs(s-t)<=tol){found.push(p);return;}if(p.length>=k)return;for(let j=i;j<v.length;j++)go(j+1,s+v[j].amount_minor,[...p,v[j]]);}go(0,0,[]);$('out-gap-results').innerHTML=found.length?found.map(g=>'<div class="p-3 border rounded-xl">Candidate: '+g.map(r=>escHTML(r.record_id)).join(' + ')+'</div>').join(''):'No combination found within the bounded search.';}
+function addPatchProposal(){const p={sheet:$('patch-sheet').value,cell:$('patch-cell').value,oldVal:$('patch-old').value,newVal:$('patch-new').value,reason:$('patch-reason').value};if(!Object.values(p).every(x=>x.trim()))return alert('Complete all proposal fields.');SYSTEM_STATE.patchQueue.push(p);updatePatchView();}
+function clearPatchQueue(){SYSTEM_STATE.patchQueue=[];updatePatchView();}
+function updatePatchView(){$('out-patch-results').innerHTML=SYSTEM_STATE.patchQueue.length?SYSTEM_STATE.patchQueue.map(p=>'<div>'+escHTML(p.sheet)+'!'+escHTML(p.cell)+': '+escHTML(p.oldVal)+' → '+escHTML(p.newVal)+'</div>').join('')+'<p>Proposal only. No workbook has been written.</p>':'Queue empty.';}
+function executeApplyPatch(){alert('Workbook writer unavailable. Queue preserved; no file was changed.');}
