@@ -39,7 +39,7 @@ test('duplicate inspector scans a selected dynamic table and exports only actual
  const p=page.locator('sl-tab-panel[name="duplicates"]');
  await p.locator('[data-field="duplicate key"]').selectOption('payment_ref');
  await p.locator('[data-role="run"]').click();
- await expect(p.locator('[data-role="status"]')).toContainText('2 records belong to exact duplicate groups');
+ await expect(p.locator('[data-role="status"]')).toContainText('2 records belong to 1 exact duplicate groups');
  await expect(p.locator('[data-role="results"]')).toContainText('rec_');
 });
 test('engine workspace refuses to fabricate output when no dynamic table is available',async({page})=>{
