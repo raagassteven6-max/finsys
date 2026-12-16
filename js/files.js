@@ -28,7 +28,7 @@ function activateDataset(id){
  SYSTEM_STATE.ledger=d?d.ledger.slice():[];SYSTEM_STATE.invoices=d?d.invoices.slice():[];
  SYSTEM_STATE.datasets=d?(d.tables||[]):[];
  const failures=refreshSharedEngines(),s=document.getElementById('dataset-status');
- if(s)s.textContent=d?'Active imported workspace · '+SYSTEM_STATE.ledger.length+' ledger + '+SYSTEM_STATE.invoices.length+' invoice records · '+SYSTEM_STATE.datasets.length+' dynamic tables. '+(failures.length?'Engine refresh issues: '+failures.join('; '):'Legacy engine views refreshed.'):'Sample mode: no imported records are active.';
+ if(s)s.textContent=d?(d.type==='invoice'?'Active imported invoice dataset · ':d.type==='ledger'?'Active imported ledger dataset · ':'Active imported workspace · '+SYSTEM_STATE.ledger.length+' ledger + '+SYSTEM_STATE.invoices.length+' invoice records · '+SYSTEM_STATE.datasets.length+' dynamic tables. '+(failures.length?'Engine refresh issues: '+failures.join('; '):'Legacy engine views refreshed.'):'Sample mode: no imported records are active.';
  const compat=document.getElementById('dataset-engine-compatibility');
  if(compat&&d){const results=(d.tables||[]).flatMap(t=>ENGINE_CONTRACTS.map(e=>({table:t.name,engine:e.name,...UniversalData.checkRequirements(t.schema,e.requires)})));compat.innerHTML='<b>Engine compatibility by table</b><ul>'+results.map(x=>'<li>'+esc(x.table)+' → '+esc(x.engine)+': '+(x.compatible?'<span class="text-green-700">Compatible</span>':'<span class="text-amber-700">Needs mapping: '+esc([...x.missing,...x.incompatible.map(y=>y.field+' ('+y.expected+' expected)')].join(', '))+'</span>')+'</li>').join('')+'</ul>';}
  return failures;
@@ -59,7 +59,7 @@ async function prepareImport(f){
  else if(k==='json'){const d=JSON.parse(await f.text()),r=Array.isArray(d)?d:(d.records||d.ledger||d.invoices||d.data||[]);if(!Array.isArray(r)||!r.length)throw Error('JSON must contain a non-empty record array or data array.');const h=[...new Set(r.flatMap(Object.keys))];sheets=[{name:'JSON',headers:h,rows:r.map(x=>h.map(y=>x[y]??null)),firstRow:1}];}
  else{const loaded=await WorkbookProcessor.load(f);sheets=loaded.sheets.map(s=>{if(s.duplicateHeaders.length)throw Error('Duplicate headers in worksheet '+s.name+'.');return{name:s.name,...WorkbookProcessor.rows(s.name)};});}
  window.lastImportStage='hashing';const digest=await FinanceImport.hash(f);window.lastImportStage='hashed';
- const autoType=/invoice|bill|ap\b/i.test(f.name)?'invoice':/ledger|transaction|bank|statement/i.test(f.name)?'ledger':'generic';
+ const autoType=/invoice|bill|ap\b/i.test(f.name)?'invoice':/\\bledger\\b/i.test(f.name)?'ledger':'generic';
  FILES_STATE.pending={file:f,hash:digest,sheets,sheetIndex:0,mapping:null,type:autoType};document.getElementById('import-type').value=autoType;window.lastImportStage='rendering';renderImportPreview();window.lastImportStage='rendered';
 }
 function renderGenericPreview(p,s,b){
