@@ -65,6 +65,7 @@ async function prepareImport(f){
 function renderGenericPreview(p,s,b){
  const signature=mappingSignature(s.headers),base=UniversalData.profile(s.headers,s.rows,{title:p.file.name});
  const saved=FILES_STATE.mappingProfiles[signature]||{};
+ p.industry=p.industry||saved.__industry||base.industry;
  p.mapping=p.mapping||defaultGenericMappings(base);
  const mappings=Object.fromEntries(Object.entries(p.mapping).map(([k,v])=>[k,{...v,...(saved[k]||{})}]));
  const schema=UniversalData.applyFieldMappings(base,mappings);schema.industry=p.industry;const result=UniversalData.mapRows(s.headers,s.rows,schema,{fileName:p.file.name,fileHash:p.hash,fileSize:p.file.size,sheetName:s.name,firstRow:s.firstRow});
