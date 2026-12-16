@@ -9,12 +9,12 @@
   const slug=s=>norm(s).replace(/\s+/g,'_')||'field';
   const aliases={
     transaction_date:['date','transaction date','posting date','value date','booking date','effective date','invoice date','payment date','check in','check out','arrival','departure','due date'],
-    transaction_amount:['amount','transaction amount','gross amount','net amount','total','total amount','debit','credit','value','host earnings','gross earnings','net payout','payout','balance'],
+    transaction_amount:['amount','transaction amount','value','total','total amount'],\n    gross_amount:['gross amount','gross earnings','host earnings','gross revenue','gross total'],\n    net_amount:['net amount','net earnings','net payout','payout','host payout'],\n    debit_amount:['debit','debit amount','withdrawal','withdrawal amount'],\n    credit_amount:['credit','credit amount','deposit','deposit amount'],\n    fee_amount:['fee','fees','cleaning fee','service fee','platform fee','management fee','processing fee'],\n    tax_amount:['tax','tax amount','tax withheld','sales tax','vat'],\n    balance_amount:['balance','opening balance','closing balance','available balance','running balance'],\n    salary_amount:['salary','gross salary','net salary','gross pay','net pay','wages','pay amount'],\n    unit_price:['unit price','nightly rate','price per unit'],
     currency:['currency','currency code','ccy','iso currency'],
     transaction_id:['transaction id','transaction reference','reference number','reference','txn id','record id','id'],
     invoice_number:['invoice','invoice number','invoice no','bill number','document number'],
     account_id:['account id','account number','iban','account','ledger account'],
-    person_name:['name','guest','guest name','customer','customer name','vendor','supplier','employee','employee name','beneficiary'],
+    person_name:['name','guest','guest name','customer','customer name','vendor','supplier','employee','employee name','beneficiary'],\n    employee_id:['employee id','staff id','worker id'],\n    vendor_id:['vendor id','supplier id'],\n    customer_id:['customer id','client id'],\n    journal_id:['journal id','journal entry id'],\n    payment_id:['payment id','payout id'],\n    product_id:['product id','sku','stock keeping unit'],
     property_id:['property id','listing id','unit id','asset id'],
     reservation_id:['booking id','booking ref','reservation id','reservation number','confirmation code'],
     email:['email','email address','guest email'],
@@ -39,7 +39,7 @@
     if(/phone|telephone|mobile/i.test(header))return 'phone';
     if(xs.every(v=>typeof v==='object'&&v!==null&&!Array.isArray(v)))return 'json';
     if(xs.every(v=>Array.isArray(v)))return 'array';
-    if(/(^| )(id|number|no|code|ref|account|iban|postal|zip|phone)( |$)/i.test(header))return 'identifier';
+    if(/(^| )(id|number|no|code|ref|reference|account|iban|postal|zip|phone)( |$)/i.test(header))return 'identifier';
     if(xs.every(v=>typeof v==='boolean'||/^(true|false|yes|no)$/i.test(String(v).trim())))return 'boolean';
     if(xs.every(v=>typeof v==='number'&&Number.isInteger(v)))return 'integer';
     if(xs.every(v=>typeof v==='number'&&Number.isFinite(v)))return 'decimal';
@@ -124,8 +124,8 @@
     const missing=[],incompatible=[];
     for(const req of requirements||[]){
       const field=schema.fields.find(f=>f.semantic_concept===req.concept||f.name===req.name||f.name===req.concept);
-      if(!field){if(!req.optional)missing.push(req.concept||req.name);continue;}
-      if(req.type&&req.type!==field.type&&!(req.type==='number'&&['integer','decimal'].includes(field.type)))incompatible.push({field:field.name,expected:req.type,actual:field.type});
+      if(!field){if(req.optional)continue;if(req.anyOf){const alternatives=req.anyOf.map(x=>schema.fields.find(f=>f.semantic_concept===x||f.name===x)).filter(Boolean);if(!alternatives.length)missing.push(req.anyOf.join(' or '));continue;}missing.push(req.concept||req.name);continue;}
+      if(req.type&&req.type!=='any'&&req.type!==field.type&&!(req.type==='number'&&['integer','decimal','percentage'].includes(field.type))&&!(req.type==='string'&&['identifier','email','phone'].includes(field.type)))incompatible.push({field:field.name,expected:req.type,actual:field.type});
     }
     return {compatible:!missing.length&&!incompatible.length,missing,incompatible};
   }
