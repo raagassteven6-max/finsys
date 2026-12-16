@@ -34,6 +34,11 @@
   function inferType(values,header){
     const xs=values.filter(v=>!isBlank(v));
     if(!xs.length)return 'string';
+    if(/currency|currency code|ccy/i.test(header)&&xs.every(v=>/^[A-Z]{3}$/i.test(String(v).trim())))return 'currency';
+    if(/email/i.test(header)&&xs.every(v=>/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(v))))return 'email';
+    if(/phone|telephone|mobile/i.test(header))return 'phone';
+    if(xs.every(v=>typeof v==='object'&&v!==null&&!Array.isArray(v)))return 'json';
+    if(xs.every(v=>Array.isArray(v)))return 'array';
     if(/(^| )(id|number|no|code|ref|account|iban|postal|zip|phone)( |$)/i.test(header))return 'identifier';
     if(xs.every(v=>typeof v==='boolean'||/^(true|false|yes|no)$/i.test(String(v).trim())))return 'boolean';
     if(xs.every(v=>typeof v==='number'&&Number.isInteger(v)))return 'integer';
@@ -64,7 +69,7 @@
       return {
         field_id:'f_'+(index+1),source_header:label,name:slug(label),label,
         type,semantic_concept:semantic(label),nullable:nonblank.length!==vals.length,
-        required:nonblank.length===vals.length&&vals.length>0,unique:unique===nonblank.length&&nonblank.length>0,
+        required:false,unique:unique===nonblank.length&&nonblank.length>0,
         confidence:nonblank.length?Math.min(0.99,0.72+(nonblank.length/Math.max(1,vals.length))*0.2):0.25,
         samples:nonblank.slice(0,5).map(v=>v instanceof Date?v.toISOString():v),
         distinct_count:unique,non_null_count:nonblank.length,total_count:vals.length
