@@ -59,7 +59,7 @@ async function prepareImport(f){
  else if(k==='json'){const d=JSON.parse(await f.text()),r=Array.isArray(d)?d:(d.records||d.ledger||d.invoices||d.data||[]);if(!Array.isArray(r)||!r.length)throw Error('JSON must contain a non-empty record array or data array.');const h=[...new Set(r.flatMap(Object.keys))];sheets=[{name:'JSON',headers:h,rows:r.map(x=>h.map(y=>x[y]??null)),firstRow:1}];}
  else{const loaded=await WorkbookProcessor.load(f);sheets=loaded.sheets.map(s=>{if(s.duplicateHeaders.length)throw Error('Duplicate headers in worksheet '+s.name+'.');return{name:s.name,...WorkbookProcessor.rows(s.name)};});}
  window.lastImportStage='hashing';const digest=await FinanceImport.hash(f);window.lastImportStage='hashed';
- const autoType=/invoice|bill|ap\b/i.test(f.name)?'invoice':/\\bledger\\b/i.test(f.name)?'ledger':'generic';
+ const autoType=/invoice|bill|ap\b/i.test(f.name)?'invoice':/\bledger\b/i.test(f.name)?'ledger':'generic';
  FILES_STATE.pending={file:f,hash:digest,sheets,sheetIndex:0,mapping:null,type:autoType};document.getElementById('import-type').value=autoType;window.lastImportStage='rendering';renderImportPreview();window.lastImportStage='rendered';
 }
 function renderGenericPreview(p,s,b){
