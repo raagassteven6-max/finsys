@@ -118,7 +118,7 @@
         values[f.name]=value;
       });
       const source={fileName:meta.fileName||null,fileHash:meta.fileHash||null,fileSize:meta.fileSize??null,sheetName:meta.sheetName||null,rowNumber:(meta.firstRow??1)+i,importedAt:meta.importedAt||new Date().toISOString()};
-      accepted.push({record_id:'rec_'+(i+1),values,raw_values:raw,source});
+      accepted.push({record_id:'rec_'+(meta.fileHash?String(meta.fileHash).slice(0,12)+'_':'')+source.rowNumber,values,raw_values:raw,source});
     });
     return {accepted,rejected,schema,summary:{total:rows.length,accepted:accepted.length,rejected:0,fields:schema.fields.length}};
   }
