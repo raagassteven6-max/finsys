@@ -118,7 +118,7 @@
     });
     const profileText=(headers.join(' ')+' '+fields.map(f=>f.semantic_concept).join(' ')).toLowerCase();
     const industry=/reservation|booking|guest|property|listing|host|check in|check out/.test(profileText)?'property_management':
-      /iban|beneficiary|debit|credit|account|swift|transaction/.test(profileText)?'banking':
+      /iban|beneficiary|debit|credit|account|swift|bank statement/.test(profileText)?'banking':
       /employee|payroll|salary|wage|deduction|pay period/.test(profileText)?'payroll':
       /sku|inventory|stock|product|warehouse|quantity/.test(profileText)?'retail_inventory':
       /invoice|vendor|supplier|journal|ledger|receivable|payable|accounting/.test(profileText)?'accounting':'custom';
