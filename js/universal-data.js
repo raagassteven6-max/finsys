@@ -1,0 +1,129 @@
+/* FinSys Universal Data Core
+ * Dynamic, source-preserving schemas for tabular and nested business data.
+ * Deterministic inference only: suggestions never silently rewrite source values.
+ */
+(function(root){
+  'use strict';
+  const VERSION='1.0.0';
+  const norm=s=>String(s??'').normalize('NFKC').replace(/^\uFEFF/,'').trim().toLowerCase().replace(/[\s_-]+/g,' ').replace(/[^a-z0-9 ]/g,'');
+  const slug=s=>norm(s).replace(/\s+/g,'_')||'field';
+  const aliases={
+    transaction_date:['date','transaction date','posting date','value date','booking date','effective date','invoice date','payment date','check in','check out','arrival','departure','due date'],
+    transaction_amount:['amount','transaction amount','gross amount','net amount','total','total amount','debit','credit','value','host earnings','gross earnings','net payout','payout','balance'],
+    currency:['currency','currency code','ccy','iso currency'],
+    transaction_id:['transaction id','transaction reference','reference number','reference','txn id','record id','id'],
+    invoice_number:['invoice','invoice number','invoice no','bill number','document number'],
+    account_id:['account id','account number','iban','account','ledger account'],
+    person_name:['name','guest','guest name','customer','customer name','vendor','supplier','employee','employee name','beneficiary'],
+    property_id:['property id','listing id','unit id','asset id'],
+    reservation_id:['booking id','booking ref','reservation id','reservation number','confirmation code'],
+    email:['email','email address','guest email'],
+    phone:['phone','telephone','mobile','contact number'],
+    status:['status','state','payment status','booking status'],
+    quantity:['quantity','qty','units','number of nights','nights','count'],
+    percentage:['rate','occupancy rate','tax rate','commission rate','percentage','margin']
+  };
+  const concepts=Object.keys(aliases);
+  function semantic(header){
+    const h=norm(header);
+    for(const c of concepts) if(aliases[c].some(a=>norm(a)===h)) return c;
+    for(const c of concepts) if(aliases[c].some(a=>h.includes(norm(a))||norm(a).includes(h))) return c;
+    return 'custom:'+slug(header);
+  }
+  function isBlank(v){return v===null||v===undefined||String(v).trim()==='';}
+  function inferType(values,header){
+    const xs=values.filter(v=>!isBlank(v));
+    if(!xs.length)return 'string';
+    if(/(^| )(id|number|no|code|ref|account|iban|postal|zip|phone)( |$)/i.test(header))return 'identifier';
+    if(xs.every(v=>typeof v==='boolean'||/^(true|false|yes|no)$/i.test(String(v).trim())))return 'boolean';
+    if(xs.every(v=>typeof v==='number'&&Number.isInteger(v)))return 'integer';
+    if(xs.every(v=>typeof v==='number'&&Number.isFinite(v)))return 'decimal';
+    const dateLike=xs.filter(v=>v instanceof Date||/^\d{4}-\d{2}-\d{2}(?:[T ].*)?$/.test(String(v).trim()));
+    if(dateLike.length===xs.length)return 'date';
+    const numeric=xs.filter(v=>typeof v==='number'||/^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(String(v).trim()));
+    if(numeric.length===xs.length){
+      if(/%|rate|margin|occupancy/i.test(header))return 'percentage';
+      if(/amount|total|price|cost|fee|balance|payment|payout|revenue|debit|credit|salary|wage|tax|earnings|charge/i.test(header))return 'decimal';
+      if(xs.every(v=>Number.isInteger(Number(String(v).replace(/,/g,'')))))return 'integer';
+      return 'decimal';
+    }
+    return 'string';
+  }
+  function uniqueCount(values){return new Set(values.filter(v=>!isBlank(v)).map(v=>String(v))).size;}
+  function profile(headers,rows,meta={}){
+    if(!Array.isArray(headers)||!headers.length)throw new Error('A dataset needs at least one column header.');
+    const seen=new Set();
+    const fields=headers.map((header,index)=>{
+      const label=String(header??'').trim();
+      if(!label)throw new Error('Blank header at column '+(index+1)+'.');
+      const k=norm(label);if(seen.has(k))throw new Error('Duplicate header: '+label);seen.add(k);
+      const vals=rows.map(r=>Array.isArray(r)?r[index]:r?.[label]);
+      const nonblank=vals.filter(v=>!isBlank(v));
+      const type=inferType(vals,label);
+      const unique=uniqueCount(vals);
+      return {
+        field_id:'f_'+(index+1),source_header:label,name:slug(label),label,
+        type,semantic_concept:semantic(label),nullable:nonblank.length!==vals.length,
+        required:nonblank.length===vals.length&&vals.length>0,unique:unique===nonblank.length&&nonblank.length>0,
+        confidence:nonblank.length?Math.min(0.99,0.72+(nonblank.length/Math.max(1,vals.length))*0.2):0.25,
+        samples:nonblank.slice(0,5).map(v=>v instanceof Date?v.toISOString():v),
+        distinct_count:unique,non_null_count:nonblank.length,total_count:vals.length
+      };
+    });
+    const profileText=(headers.join(' ')+' '+fields.map(f=>f.semantic_concept).join(' ')).toLowerCase();
+    const industry=/reservation|booking|guest|property|listing|host|check in|check out/.test(profileText)?'property_management':
+      /iban|beneficiary|debit|credit|account|swift|transaction/.test(profileText)?'banking':
+      /employee|payroll|salary|wage|deduction|pay period/.test(profileText)?'payroll':
+      /sku|inventory|stock|product|warehouse|quantity/.test(profileText)?'retail_inventory':
+      /invoice|vendor|supplier|journal|ledger|receivable|payable|accounting/.test(profileText)?'accounting':'custom';
+    return {schema_id:'schema_'+(meta.id||'draft'),version:1,title:meta.title||'Imported dataset',industry,fields,primary_key:fields.filter(f=>f.unique&&/id|reference|number|code/.test(f.name)).map(f=>f.name).slice(0,1),foreign_keys:[],created_at:new Date().toISOString()};
+  }
+  function mapRows(headers,rows,schema,meta={}){
+    const accepted=[],rejected=[];
+    rows.forEach((row,i)=>{
+      const raw=Array.isArray(row)?Object.fromEntries(headers.map((h,j)=>[h,row[j]??null])):{...row};
+      const values={};
+      schema.fields.forEach(f=>{
+        const source=f.source_header;
+        const value=raw[source]??null;
+        values[f.name]=value;
+      });
+      const source={fileName:meta.fileName||null,fileHash:meta.fileHash||null,fileSize:meta.fileSize??null,sheetName:meta.sheetName||null,rowNumber:(meta.firstRow??1)+i,importedAt:meta.importedAt||new Date().toISOString()};
+      accepted.push({record_id:'rec_'+(i+1),values,raw_values:raw,source});
+    });
+    return {accepted,rejected,schema,summary:{total:rows.length,accepted:accepted.length,rejected:0,fields:schema.fields.length}};
+  }
+  function applyFieldMappings(schema,mappings){
+    const copy=JSON.parse(JSON.stringify(schema));
+    copy.fields=copy.fields.map(f=>{
+      const m=mappings?.[f.source_header]||{};
+      return {...f,name:m.name?slug(m.name):f.name,label:m.label||f.label,type:m.type||f.type,semantic_concept:m.semantic_concept||f.semantic_concept,required:typeof m.required==='boolean'?m.required:f.required,nullable:typeof m.nullable==='boolean'?m.nullable:f.nullable};
+    });
+    const names=new Set();for(const f of copy.fields){if(names.has(f.name))throw new Error('Two columns map to the same field name: '+f.name);names.add(f.name);}
+    return copy;
+  }
+  function validate(records,schema){
+    const issues=[];
+    for(const f of schema.fields){
+      const vals=records.map(r=>r.values[f.name]);
+      if(f.required)vals.forEach((v,i)=>{if(isBlank(v))issues.push({row:i+1,field:f.name,severity:'error',code:'required',message:'Required value is blank.'});});
+      if(f.unique){const seen=new Set();vals.forEach((v,i)=>{if(isBlank(v))return;const k=String(v);if(seen.has(k))issues.push({row:i+1,field:f.name,severity:'warning',code:'duplicate',message:'Value is not unique.'});seen.add(k);});}
+      if(f.type==='integer')vals.forEach((v,i)=>{if(!isBlank(v)&&!Number.isInteger(Number(v)))issues.push({row:i+1,field:f.name,severity:'error',code:'type',message:'Expected an integer.'});});
+      if(f.type==='decimal'||f.type==='percentage')vals.forEach((v,i)=>{if(!isBlank(v)&&!Number.isFinite(Number(String(v).replace(/,/g,''))))issues.push({row:i+1,field:f.name,severity:'error',code:'type',message:'Expected a numeric value.'});});
+      if(f.type==='boolean')vals.forEach((v,i)=>{if(!isBlank(v)&&typeof v!=='boolean'&&!/^(true|false|yes|no)$/i.test(String(v)))issues.push({row:i+1,field:f.name,severity:'error',code:'type',message:'Expected a boolean value.'});});
+      if(f.type==='date')vals.forEach((v,i)=>{if(!isBlank(v)&&!(v instanceof Date)&&!/^\d{4}-\d{2}-\d{2}/.test(String(v)))issues.push({row:i+1,field:f.name,severity:'warning',code:'date_format',message:'Date format is not unambiguous ISO 8601.'});});
+    }
+    return issues;
+  }
+  function checkRequirements(schema,requirements){
+    const missing=[],incompatible=[];
+    for(const req of requirements||[]){
+      const field=schema.fields.find(f=>f.semantic_concept===req.concept||f.name===req.name||f.name===req.concept);
+      if(!field){if(!req.optional)missing.push(req.concept||req.name);continue;}
+      if(req.type&&req.type!==field.type&&!(req.type==='number'&&['integer','decimal'].includes(field.type)))incompatible.push({field:field.name,expected:req.type,actual:field.type});
+    }
+    return {compatible:!missing.length&&!incompatible.length,missing,incompatible};
+  }
+  function profileKey(schema){return schema.fields.map(f=>[norm(f.source_header),f.name,f.type,f.semantic_concept].join(':')).join('|');}
+  root.UniversalData={VERSION,norm,slug,semantic,inferType,profile,mapRows,applyFieldMappings,validate,checkRequirements,profileKey};
+})(window);
