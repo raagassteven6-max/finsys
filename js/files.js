@@ -91,10 +91,10 @@ function collectXMLSheets(text){
 async function prepareImport(f){
  window.lastImportStage='prepare-start';const k=ext(f.name);if(!['csv','tsv','txt','xlsx','xls','json','jsonl','xml'].includes(k))return;if(f.size>25*1024*1024)throw Error('Import exceeds 25 MB.');
  let sheets=[];
- if(['csv','tsv','txt'].includes(k)){window.lastImportStage='reading-delimited';const text=await f.text(),delimiter=k==='tsv'?'\\t':undefined;sheets=[{name:k.toUpperCase(),...UniversalData.parseDelimited(text,delimiter),firstRow:2}];}
+ if(['csv','tsv','txt'].includes(k)){window.lastImportStage='reading-delimited';const text=await f.text(),delimiter=k==='tsv'?'\t':undefined;sheets=[{name:k.toUpperCase(),...UniversalData.parseDelimited(text,delimiter),firstRow:2}];}
  else if(k==='json'||k==='jsonl'){
   const text=await f.text();let data;
-  if(k==='jsonl')data=text.split(/\\r?\\n/).filter(x=>x.trim()).map(x=>JSON.parse(x));
+  if(k==='jsonl')data=text.split(/\r?\n/).filter(x=>x.trim()).map(x=>JSON.parse(x));
   else data=JSON.parse(text);
   sheets=collectJSONSheets(data);if(!sheets.length)throw Error('JSON must contain one or more arrays of record objects.');
  }
