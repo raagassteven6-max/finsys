@@ -39,7 +39,7 @@
     if(/phone|telephone|mobile/i.test(header))return 'phone';
     if(xs.every(v=>typeof v==='object'&&v!==null&&!Array.isArray(v)))return 'json';
     if(xs.every(v=>Array.isArray(v)))return 'array';
-    if(/(^| )(id|number|no|code|ref|reference|account|iban|postal|zip|phone)( |$)/i.test(header))return 'identifier';
+    if(/(^| )(id|number|no|code|ref|reference|account|iban|postal|zip|phone|sku|token)( |$)/i.test(header))return 'identifier';
     if(xs.every(v=>typeof v==='boolean'||/^(true|false|yes|no)$/i.test(String(v).trim())))return 'boolean';
     if(xs.every(v=>typeof v==='number'&&Number.isInteger(v)))return 'integer';
     if(xs.every(v=>typeof v==='number'&&Number.isFinite(v)))return 'decimal';
@@ -102,7 +102,7 @@
     const copy=JSON.parse(JSON.stringify(schema));
     copy.fields=copy.fields.map(f=>{
       const m=mappings?.[f.source_header]||{};
-      return {...f,name:m.name?slug(m.name):f.name,label:m.label||f.label,type:m.type||f.type,semantic_concept:m.semantic_concept||f.semantic_concept,required:typeof m.required==='boolean'?m.required:f.required,nullable:typeof m.nullable==='boolean'?m.nullable:f.nullable};
+      return {...f,name:m.name?slug(m.name):f.name,label:m.label||f.label,type:m.type||f.type,semantic_concept:m.semantic_concept||f.semantic_concept,required:typeof m.required==='boolean'?m.required:f.required,nullable:typeof m.nullable==='boolean'?m.nullable:f.nullable,unique:typeof m.unique==='boolean'?m.unique:f.unique};
     });
     const names=new Set();for(const f of copy.fields){if(names.has(f.name))throw new Error('Two columns map to the same field name: '+f.name);names.add(f.name);}
     return copy;
