@@ -39,6 +39,16 @@ The core supports required/unique checks, numeric/boolean/date checks, schema ev
 
 Use decimal values or integer minor units with an explicit ISO 4217 currency and currency exponent for calculations. Do not assume all currencies have two decimal places. Do not infer debit/credit sign conventions, currency conversion, gross/net meaning, or tax treatment from header similarity alone. These require explicit mappings and business rules.
 
+## Shared-workspace engine execution
+
+Dynamic tables are now exposed inside the Matcher, Entity Resolver, Duplicate Inspector, Calculator and Discrepancy Solver pages through per-engine workspace adapters. Each page reads the selected dynamic table from the active session workspace and exposes field selectors for the concepts it needs. The matcher supports two independently selected tables and separate match-key mappings. Calculator sums a selected numeric field by an optional grouping field in the original source units; it does not perform currency conversion or implicit minor-unit scaling. Duplicate Inspector groups exact normalized selected keys (and an optional secondary field). Entity Resolver performs literal case-insensitive substring search only. Discrepancy Solver searches bounded positive-value subsets (up to 100 rows, 8 items per result, and 20 results). Results include source record identifiers or source row references where available and can be exported as CSV when non-empty. Empty datasets produce an explicit no-data state, never a success report.
+
+The pre-existing invoice/ledger engine paths remain available. The new adapters do not claim that all industry workflows are interchangeable: bank statement matching, payroll rules, property payout accounting, inventory valuation, tax handling, fuzzy entity resolution and advanced accounting policies still require dedicated domain logic and verified tests before those engines can claim support. The new shared-workspace controls are session-local because the workspace itself is session-only.
+
+## Required and Unique field constraints
+
+**Required** means a record must contain a non-blank value for that field. **Unique** means non-blank values should not repeat within the validated table. Required violations are errors; duplicate values on a Unique field are reported as duplicate validation findings. These flags validate records; they do not rewrite original source values or silently delete rows. Review validation findings before relying on an engine result.
+
 ## Current operational limits
 
 - Imports and datasets are session-only; there is no persistent database or durable audit log.
