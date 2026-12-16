@@ -35,7 +35,7 @@
     const xs=values.filter(v=>!isBlank(v));
     if(!xs.length)return 'string';
     if(/currency|currency code|ccy/i.test(header)&&xs.every(v=>/^[A-Z]{3}$/i.test(String(v).trim())))return 'currency';
-    if(/email/i.test(header)&&xs.every(v=>/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(v))))return 'email';
+    if(/email/i.test(header)&&xs.every(v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v))))return 'email';
     if(/phone|telephone|mobile/i.test(header))return 'phone';
     if(xs.every(v=>typeof v==='object'&&v!==null&&!Array.isArray(v)))return 'json';
     if(xs.every(v=>Array.isArray(v)))return 'array';
