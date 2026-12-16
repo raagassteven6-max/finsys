@@ -52,14 +52,56 @@ function saveMappingProfile(){
  FILES_STATE.mappingProfiles[key]={...JSON.parse(JSON.stringify(p.mapping||{})),__industry:p.schema.industry};
  const status=document.getElementById('mapping-profile-status');status.textContent='Mapping profile saved for this session.';
 }
+function objectRowsSheet(name,records){
+ const rows=records.filter(x=>x&&typeof x==='object'&&!Array.isArray(x));if(!rows.length)return null;
+ const headers=[...new Set(rows.flatMap(x=>Object.keys(x)))];
+ return{name,headers,rows:rows.map(x=>headers.map(h=>x[h]??null)),firstRow:1};
+}
+function collectJSONSheets(value){
+ if(Array.isArray(value)){const one=objectRowsSheet('JSON',value);return one?[one]:[];}
+ const out=[];
+ function walk(obj,path){
+  if(!obj||typeof obj!=='object')return;
+  for(const [key,val] of Object.entries(obj)){
+   const name=(path?path+'_':'')+key;
+   if(Array.isArray(val)){const sheet=objectRowsSheet(name,val);if(sheet)out.push(sheet);}
+   else if(val&&typeof val==='object')walk(val,name);
+  }
+ }
+ walk(value,'');return out;
+}
+function xmlValue(node){
+ const attrs=[...node.attributes].reduce((o,a)=>(o['@'+a.name]=a.value,o),{});
+ const children=[...node.children];if(!children.length){const t=node.textContent.trim();return Object.keys(attrs).length?{...attrs,value:t}:t;}
+ const out={...attrs};for(const child of children){const v=xmlValue(child);if(Object.prototype.hasOwnProperty.call(out,child.tagName)){if(!Array.isArray(out[child.tagName]))out[child.tagName]=[out[child.tagName]];out[child.tagName].push(v);}else out[child.tagName]=v;}return out;
+}
+function collectXMLSheets(text){
+ const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.querySelector('parsererror'))throw new Error('XML is malformed.');
+ const out=[];
+ function walk(node,path){
+  const children=[...node.children];if(!children.length)return;
+  const same=children.length>1&&children.every(x=>x.tagName===children[0].tagName);
+  if(same){const rows=children.map(xmlValue),sheet=objectRowsSheet(path||children[0].tagName,rows);if(sheet)out.push(sheet);return;}
+  children.forEach(child=>walk(child,path?path+'_'+child.tagName:child.tagName));
+ }
+ walk(doc.documentElement,doc.documentElement.tagName);
+ if(!out.length){const row=xmlValue(doc.documentElement);const sheet=objectRowsSheet(doc.documentElement.tagName,[row]);if(sheet)out.push(sheet);}
+ return out;
+}
 async function prepareImport(f){
- window.lastImportStage='prepare-start';const k=ext(f.name);if(!['csv','xlsx','xls','json'].includes(k))return;if(f.size>25*1024*1024)throw Error('Import exceeds 25 MB.');
+ window.lastImportStage='prepare-start';const k=ext(f.name);if(!['csv','tsv','txt','xlsx','xls','json','jsonl','xml'].includes(k))return;if(f.size>25*1024*1024)throw Error('Import exceeds 25 MB.');
  let sheets=[];
- if(k==='csv'){window.lastImportStage='reading-csv';const csvText=await f.text();window.lastImportStage='parsing-csv';sheets=[{name:'CSV',...FinanceImport.parseCSV(csvText),firstRow:2}];window.lastImportStage='parsed-csv';}
- else if(k==='json'){const d=JSON.parse(await f.text()),r=Array.isArray(d)?d:(d.records||d.ledger||d.invoices||d.data||[]);if(!Array.isArray(r)||!r.length)throw Error('JSON must contain a non-empty record array or data array.');const h=[...new Set(r.flatMap(Object.keys))];sheets=[{name:'JSON',headers:h,rows:r.map(x=>h.map(y=>x[y]??null)),firstRow:1}];}
+ if(['csv','tsv','txt'].includes(k)){window.lastImportStage='reading-delimited';const text=await f.text(),delimiter=k==='tsv'?'\\t':undefined;sheets=[{name:k.toUpperCase(),...UniversalData.parseDelimited(text,delimiter),firstRow:2}];}
+ else if(k==='json'||k==='jsonl'){
+  const text=await f.text();let data;
+  if(k==='jsonl')data=text.split(/\\r?\\n/).filter(x=>x.trim()).map(x=>JSON.parse(x));
+  else data=JSON.parse(text);
+  sheets=collectJSONSheets(data);if(!sheets.length)throw Error('JSON must contain one or more arrays of record objects.');
+ }
+ else if(k==='xml'){sheets=collectXMLSheets(await f.text());if(!sheets.length)throw Error('XML contains no record table.');}
  else{const loaded=await WorkbookProcessor.load(f);sheets=loaded.sheets.map(s=>{if(s.duplicateHeaders.length)throw Error('Duplicate headers in worksheet '+s.name+'.');return{name:s.name,...WorkbookProcessor.rows(s.name)};});}
  window.lastImportStage='hashing';const digest=await FinanceImport.hash(f);window.lastImportStage='hashed';
- const autoType=/invoice|bill|ap\b/i.test(f.name)?'invoice':/\bledger\b/i.test(f.name)?'ledger':'generic';
+ const autoType=/invoice|bill|ap\\b/i.test(f.name)?'invoice':/\\bledger\\b/i.test(f.name)?'ledger':'generic';
  FILES_STATE.pending={file:f,hash:digest,sheets,sheetIndex:0,mapping:null,type:autoType};document.getElementById('import-type').value=autoType;window.lastImportStage='rendering';renderImportPreview();window.lastImportStage='rendered';
 }
 function renderGenericPreview(p,s,b){
@@ -121,7 +163,7 @@ async function addFiles(list){
  window.lastImportStage='add-start';datasetUi();importUi();
  for(const f of list){
   FILES_STATE.items.unshift({id:'f'+FILES_STATE.nextId++,name:f.name,size:formatBytes(f.size),uploadedAt:formatDate(new Date()),updatedAt:formatDate(new Date()),uploadedBy:FILES_USER,file:f});
-  try{if(['csv','xlsx','xls','json'].includes(ext(f.name))){await prepareImport(f);window.lastImportStage='prepared';}else if(ext(f.name)==='pdf')SYSTEM_STATE.importErrors.push(f.name+': retained only; PDF table extraction is not yet enabled.');}
+  try{if(['csv','tsv','txt','xlsx','xls','json','jsonl','xml'].includes(ext(f.name))){await prepareImport(f);window.lastImportStage='prepared';}else if(ext(f.name)==='pdf')SYSTEM_STATE.importErrors.push(f.name+': retained only; PDF table extraction is not yet enabled.');}
   catch(e){SYSTEM_STATE.importErrors.push(f.name+': '+e.message);const m=document.getElementById('upload-status-msg');m.classList.remove('hidden');m.textContent='Import preparation failed: '+e.message;const result=document.getElementById('import-result');if(result)result.textContent='Could not prepare '+f.name+': '+e.message;}
  }
  renderFilesTable();datasetUi();window.lastImportStage='complete';
