@@ -1,0 +1,9 @@
+record_id,invoice_number,client,date,amount,currency,status
+L-001,INV-1001,Northwind Property Services,2026-10-02,1250.00,USD,posted
+L-002, INV-1002 ,Northwind Property Services,03 Oct 2026,1875.50,USD,posted
+L-003,INV-1003,Harbor Cleaning Company,2026-10-06,420.00,USD,posted
+L-004,INV-1003,Harbor Cleaning Co,2026-10-06,420.25,USD,posted
+L-005,INV-1005,Metro Repairs,2026-10-10,-85.00,USD,credit
+L-006,INV-1007,Metro Repairs,2026-10-12,90.00,USD,posted
+L-007,,Unassigned Vendor,2026-10-13,55.00,USD,posted
+L-008,INV-1008,Metro Repairs,2026-10-14,not-a-number,USD,posted

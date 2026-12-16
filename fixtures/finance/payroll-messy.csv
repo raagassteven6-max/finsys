@@ -1,0 +1,5 @@
+employee_id,employee,pay_period,gross_pay,deductions,net_pay,currency
+EMP-01,Ana Cruz,2026-10,3200.00,450.00,2750.00,USD
+EMP-02,Leo Santos,2026-10,2800.00,400.00,2400.00,USD
+EMP-03,Bea Lim,2026-10,95000.00,12000.00,83000.00,PHP
+EMP-04,Noah Reyes,2026-10,3100.00,,3100.00,USD

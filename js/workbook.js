@@ -1,0 +1,60 @@
+// Browser-side XLSX processing. Original File objects are never mutated.
+const WorkbookProcessor = (() => {
+  const state = { source:null, workbook:null, sheets:[], issues:[], patches:[] };
+  const clean = v => String(v ?? '').trim();
+  function inspect(workbook) {
+    return workbook.SheetNames.map(name => {
+      const sheet=workbook.Sheets[name], rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:false});
+      const headerIndex=rows.findIndex(r=>r.some(v=>clean(v)!==''));
+      const headers=(rows[headerIndex]||[]).map((v,i)=>clean(v)||'Column '+(i+1));
+      const duplicates=headers.filter((h,i)=>headers.indexOf(h)!==i);
+      return {name,range:sheet['!ref']||'A1',headerRow:headerIndex+1,headers,rowCount:Math.max(0,rows.length-headerIndex-1),duplicateHeaders:[...new Set(duplicates)]};
+    });
+  }
+  function validate(workbook) {
+    const issues=[];
+    for(const meta of inspect(workbook)){
+      if(meta.headerRow===0){issues.push({sheet:meta.name,row:0,field:'header',severity:'error',message:'No non-empty header row.'});continue;}
+      for(const h of meta.duplicateHeaders) issues.push({sheet:meta.name,row:meta.headerRow,field:h,severity:'error',message:'Duplicate column header.'});
+      const sheet=workbook.Sheets[meta.name], rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:false});
+      rows.slice(meta.headerRow).forEach((row,i)=>{
+        if(!row.some(v=>clean(v)!==''))return;
+        if(row.length>meta.headers.length) issues.push({sheet:meta.name,row:meta.headerRow+i+1,field:'row',severity:'warning',message:'Values extend beyond the detected header columns.'});
+        meta.headers.forEach((h,j)=>{if(clean(h)==='')return;if(clean(row[j])==='')issues.push({sheet:meta.name,row:meta.headerRow+i+1,field:h,severity:'warning',message:'Blank value.'});});
+      });
+    }
+    state.issues=issues; return issues;
+  }
+  async function load(file) {
+    if(!window.XLSX) throw new Error('XLSX library failed to load. Check network access and retry.');
+    if(!/\.(xlsx|xls)$/i.test(file.name)) throw new Error('Select an .xlsx or .xls workbook.');
+    if(file.size>25*1024*1024) throw new Error('Workbook exceeds the 25 MB browser processing limit.');
+    const bytes=await file.arrayBuffer();
+    let book; try { book=XLSX.read(bytes,{type:'array',cellDates:false,cellFormula:true}); }
+    catch(e){throw new Error('Workbook could not be opened. It may be corrupt, encrypted, or unsupported.');}
+    if(!book.SheetNames.length) throw new Error('Workbook contains no worksheets.');
+    state.source=file;state.workbook=book;state.sheets=inspect(book);state.patches=[];
+    validate(book); return {sheets:state.sheets,issues:state.issues};
+  }
+  function setCell(sheetName,cellRef,value) {
+    if(!state.workbook) throw new Error('Load a workbook first.');
+    if(!state.workbook.Sheets[sheetName]) throw new Error('Worksheet not found: '+sheetName);
+    if(!/^[A-Z]{1,3}[1-9][0-9]*$/i.test(cellRef)) throw new Error('Use a valid cell reference such as B4.');
+    const sheet=state.workbook.Sheets[sheetName], ref=cellRef.toUpperCase(), old=sheet[ref]?.v ?? '';
+    const address=XLSX.utils.decode_cell(ref);
+    if(address.r>1048575||address.c>16383) throw new Error('Cell reference exceeds Excel worksheet limits.');
+    if(!sheet['!ref']) sheet['!ref']=ref; else {const range=XLSX.utils.decode_range(sheet['!ref']);range.s.r=Math.min(range.s.r,address.r);range.s.c=Math.min(range.s.c,address.c);range.e.r=Math.max(range.e.r,address.r);range.e.c=Math.max(range.e.c,address.c);sheet['!ref']=XLSX.utils.encode_range(range);}
+    sheet[ref]={t:'s',v:String(value)};
+    state.patches.push({sheet:sheetName,cell:ref,oldValue:old,newValue:String(value)});
+    state.sheets=inspect(state.workbook);validate(state.workbook);
+    return {sheet:sheetName,cell:ref,oldValue:old,newValue:String(value)};
+  }
+  function exportFile() {
+    if(!state.workbook||!state.source) throw new Error('Load a workbook before exporting.');
+    const output=XLSX.write(state.workbook,{bookType:'xlsx',type:'array',cellStyles:true});
+    return new File([output],state.source.name.replace(/\.(xlsx|xls)$/i,'')+'-corrected.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  }
+  function download() {const f=exportFile(),url=URL.createObjectURL(f),a=document.createElement('a');a.href=url;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return f.name;}
+  function snapshot(){return {sourceName:state.source?.name||null,sheets:state.sheets,issues:state.issues,patches:state.patches};}
+  return {load,inspect:()=>state.sheets,validate:()=>state.issues,setCell,exportFile,download,snapshot};
+})();

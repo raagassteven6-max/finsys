@@ -1,0 +1,46 @@
+{
+  "accounts_payable": [
+    {
+      "invoice": "INV-1001",
+      "vendor": "Northwind Property Services",
+      "due": "2026-10-31",
+      "amount": 1250,
+      "currency": "USD",
+      "status": "open"
+    },
+    {
+      "invoice": "INV-1003",
+      "vendor": "Harbor Cleaning Co",
+      "due": "2026-11-04",
+      "amount": 420.25,
+      "currency": "USD",
+      "status": "partial"
+    },
+    {
+      "invoice": "INV-1007",
+      "vendor": "Metro Repairs",
+      "due": "2026-11-11",
+      "amount": 90,
+      "currency": "EUR",
+      "status": "disputed"
+    }
+  ],
+  "accounts_receivable": [
+    {
+      "invoice": "AR-2001",
+      "customer": "Seaside Rentals",
+      "date": "2026-10-02",
+      "amount": 4200,
+      "currency": "USD",
+      "status": "part-paid"
+    },
+    {
+      "invoice": "AR-2002",
+      "customer": "Seaside Rentals",
+      "date": "2026-10-03",
+      "amount": 1850,
+      "currency": "USD",
+      "status": "open"
+    }
+  ]
+}

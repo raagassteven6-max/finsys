@@ -144,29 +144,6 @@
 
       <hr class="border-m3-surfaceVariant my-4 mx-2">
 
-      <!-- SYSTEM SUMMARY INFOCARD -->
-      <div class="bg-m3-surfaceContainerHigh rounded-3xl p-5 mx-2 mt-2">
-        <div class="text-xs font-bold text-m3-onSurfaceVariant uppercase tracking-wider flex items-center justify-between mb-4">
-          <span>Audit Status</span>
-          <span class="w-2 h-2 rounded-full bg-green-600"></span>
-        </div>
-
-        <div class="space-y-3 text-sm">
-          <div class="flex justify-between items-center text-m3-onSurface">
-            <span>Runs Logged</span>
-            <span class="font-mono font-bold text-m3-primary bg-m3-primaryContainer px-2 py-0.5 rounded-full text-xs">48</span>
-          </div>
-          <div class="flex justify-between items-center text-m3-onSurface">
-            <span>Pending Patches</span>
-            <span class="font-mono font-bold text-m3-tertiary bg-m3-tertiaryContainer px-2 py-0.5 rounded-full text-xs">2</span>
-          </div>
-        </div>
-
-        <button onclick="openModal('audit-modal')" class="w-full mt-5 bg-m3-surface hover:bg-m3-surfaceVariant text-m3-primary border border-m3-outline rounded-full py-2 text-sm font-medium m3-transition cursor-pointer shadow-sm">
-          View Audit Log
-        </button>
-      </div>
-
     </div>
   </aside>
 
@@ -272,6 +249,17 @@
               </div>
             </div>
 
+            <section class="mx-6 mb-6 p-5 rounded-2xl bg-m3-surfaceContainerLow space-y-3" aria-label="Workbook editor">
+              <h3 class="font-medium">Workbook inspection and safe edits</h3>
+              <p class="text-sm text-m3-onSurfaceVariant">Upload an XLSX workbook above. Review sheets and validation findings, stage a cell value, then export a separate corrected copy. The original upload is preserved.</p>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <input id="workbook-sheet" class="m3-input" placeholder="Worksheet name" aria-label="Worksheet name">
+                <input id="workbook-cell" class="m3-input" placeholder="Cell e.g. C4" aria-label="Cell reference">
+                <input id="workbook-value" class="m3-input" placeholder="Replacement value" aria-label="Replacement value">
+              </div>
+              <div class="flex flex-wrap gap-3"><button id="workbook-apply" type="button" class="bg-m3-primary text-m3-onPrimary px-5 py-2 rounded-full">Stage cell edit</button><button id="workbook-download" type="button" class="border border-m3-outline px-5 py-2 rounded-full">Download corrected XLSX</button></div>
+              <p id="workbook-edit-status" class="text-sm" role="status"></p><div id="workbook-status" class="hidden text-sm space-y-2" aria-live="polite"></div>
+            </section>
             <div class="overflow-x-auto custom-scrollbar">
               <table class="w-full text-left border-collapse text-sm">
                 <thead>
@@ -584,7 +572,7 @@
                   <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>
                   Upload
                 </button>
-                <input id="files-input" type="file" multiple accept=".xlsx,.csv,.json,.pdf" class="hidden">
+                <input id="files-input" type="file" multiple accept=".xlsx,.xls,.csv,.json,.pdf" class="hidden">
               </div>
             </div>
             <div class="overflow-x-auto custom-scrollbar">
@@ -672,28 +660,11 @@
       <div class="border-2 border-dashed border-m3-outline bg-m3-surfaceContainerLow p-10 text-center space-y-3 rounded-2xl cursor-pointer hover:bg-m3-surfaceContainer m3-transition" >
         <svg class="w-12 h-12 fill-m3-primary mx-auto" viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
         <label for="files-input" class="text-base font-medium text-m3-primary cursor-pointer">Choose a CSV or JSON file in the File Manager</label>
-        <div class="text-xs text-m3-onSurfaceVariant font-mono">.CSV and .JSON are parsed. XLSX/PDF are stored only.</div>
+        <div class="text-xs text-m3-onSurfaceVariant font-mono">.CSV, .JSON and XLSX workbooks are parsed. Original uploads remain unchanged.</div>
       </div>
       <div id="upload-status-msg" class="hidden mt-4 p-4 bg-green-100 text-green-900 rounded-xl text-sm font-medium"></div>
       <div class="flex justify-end gap-3 mt-8">
         <button onclick="closeModal('upload-modal')" class="bg-m3-surfaceContainerHigh hover:bg-m3-surfaceContainerHighest text-m3-onSurface px-6 py-2.5 rounded-full text-sm font-medium cursor-pointer m3-transition">Close</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="audit-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 m3-transition">
-    <div class="bg-m3-surface rounded-3xl max-w-2xl w-full p-6 shadow-m3-3 relative">
-      <div class="flex items-center justify-between border-b border-m3-surfaceVariant pb-4 mb-6">
-        <h3 class="text-xl font-medium text-m3-onSurface">System Audit Trail</h3>
-        <button onclick="closeModal('audit-modal')" class="p-2 rounded-full text-m3-onSurfaceVariant hover:bg-m3-onSurfaceVariant/10 m3-transition cursor-pointer">✕</button>
-      </div>
-      <div class="space-y-3 text-sm font-mono max-h-80 overflow-y-auto custom-scrollbar p-4 bg-m3-surfaceContainerLow rounded-2xl text-m3-onSurfaceVariant">
-        <div class="flex justify-between border-b border-m3-surfaceVariant pb-2"><span class="text-m3-primary font-bold">run_001.json — CalculateEngine</span><span>04:12:00</span></div>
-        <div class="flex justify-between border-b border-m3-surfaceVariant pb-2"><span class="text-m3-primary font-bold">run_002.json — MatchEngine</span><span>04:15:22</span></div>
-        <div class="flex justify-between"><span class="text-green-700 font-bold">undo_bank_ledger.json — ExcelPatch</span><span>04:30:00</span></div>
-      </div>
-      <div class="flex justify-end gap-3 mt-8">
-        <button onclick="closeModal('audit-modal')" class="bg-m3-primary hover:bg-m3-primary/90 text-m3-onPrimary px-6 py-2.5 rounded-full text-sm font-medium cursor-pointer m3-transition shadow-sm">Close Audit</button>
       </div>
     </div>
   </div>
@@ -703,6 +674,8 @@
   <script src="js/state.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/engines.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="js/workbook.js"></script>
   <script src="js/files.js"></script>
   <script src="js/footer.js"></script>
   <script src="js/main.js"></script>

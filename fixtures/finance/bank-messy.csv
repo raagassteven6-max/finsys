@@ -1,0 +1,8 @@
+bank_txn,reference,posted_at,description,debit,credit,currency
+B-001,INV-1001,2026-10-03,Northwind Property Services,1250.00,,USD
+B-002,INV-1002,2026-10-04,Northwind Property Services,1875.50,,USD
+B-003,,2026-10-05,Bank transfer fee,15.00,,USD
+B-004,INV-1003,2026-10-07,Harbor Cleaning Co,420.00,,USD
+B-005,INV-1005,2026-10-11,Metro Repairs credit,,85.00,USD
+B-006,INV-1007,2026-10-13,Metro Repairs,90.00,,PHP
+B-006,INV-1007,2026-10-13,Metro Repairs,90.00,,PHP

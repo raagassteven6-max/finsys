@@ -1,0 +1,6 @@
+expense_id,employee,expense_date,merchant,amount,currency,receipt_ref
+E-01,Ana Cruz,10/02/2026,Office Mart,125.99,USD,R-100
+E-02,Leo Santos,2026-10-03,City Taxi,18.50,USD,
+E-03,Ana Cruz,2026-10-04,Office Mart,125.99,USD,R-100
+E-04,Bea Lim,2026-10-05,Cloud Hosting,2400,PHP,R-104
+E-05,Bea Lim,2026-10-05,Cloud Hosting,2400,USD,R-104
