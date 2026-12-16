@@ -28,7 +28,7 @@ function activateDataset(id){
  SYSTEM_STATE.ledger=d?d.ledger.slice():[];SYSTEM_STATE.invoices=d?d.invoices.slice():[];
  SYSTEM_STATE.datasets=d?(d.tables||[]):[];
  const failures=refreshSharedEngines(),s=document.getElementById('dataset-status');
- if(s)s.textContent=d?(d.type==='invoice'?'Active imported invoice dataset · ':d.type==='ledger'?'Active imported ledger dataset · ':'Active imported workspace · '+SYSTEM_STATE.ledger.length+' ledger + '+SYSTEM_STATE.invoices.length+' invoice records · '+SYSTEM_STATE.datasets.length+' dynamic tables. '+(failures.length?'Engine refresh issues: '+failures.join('; '):'Legacy engine views refreshed.'):'Sample mode: no imported records are active.';
+ if(s)s.textContent=d?(d.type==='invoice'?'Active imported invoice dataset · ':d.type==='ledger'?'Active imported ledger dataset · ':'Active imported workspace · '+SYSTEM_STATE.ledger.length+' ledger + '+SYSTEM_STATE.invoices.length+' invoice records · '+SYSTEM_STATE.datasets.length+' dynamic tables. '+(failures.length?'Engine refresh issues: '+failures.join('; '):'Legacy engine views refreshed.')):'Sample mode: no imported records are active.';
  const compat=document.getElementById('dataset-engine-compatibility');
  if(compat&&d){const results=(d.tables||[]).flatMap(t=>ENGINE_CONTRACTS.map(e=>({table:t.name,engine:e.name,...UniversalData.checkRequirements(t.schema,e.requires)})));compat.innerHTML='<b>Engine compatibility by table</b><ul>'+results.map(x=>'<li>'+esc(x.table)+' → '+esc(x.engine)+': '+(x.compatible?'<span class="text-green-700">Compatible</span>':'<span class="text-amber-700">Needs mapping: '+esc([...x.missing,...x.incompatible.map(y=>y.field+' ('+y.expected+' expected)')].join(', '))+'</span>')+'</li>').join('')+'</ul>';}
  return failures;
