@@ -8,6 +8,7 @@ test('workspace calculator consumes dynamic imported records and preserves sourc
   FILES_STATE.datasets.push({id:'test-bank',name:'Bank workspace',count:3,tables:[{id:'bank-table',name:'Transactions',schema,records,rowCount:3}]});
   FinSysWorkspaceEngines.refresh();
  });
+ await page.locator('#nav-calculator').click();
  await page.locator('sl-tab-panel[name="calculator"] [data-role="table"]').selectOption('0');
  await page.locator('sl-tab-panel[name="calculator"] [data-field="amount"]').selectOption('gross_earnings');
  await page.locator('sl-tab-panel[name="calculator"] [data-role="run"]').click();
@@ -24,6 +25,7 @@ test('duplicate inspector scans a selected dynamic table and exports only actual
   FILES_STATE.datasets.push({id:'test-duplicates',name:'Payments',count:3,tables:[{id:'p',name:'Payments',schema,records,rowCount:3}]});
   FinSysWorkspaceEngines.refresh();
  });
+ await page.locator('#nav-duplicates').click();
  const p=page.locator('sl-tab-panel[name="duplicates"]');
  await p.locator('[data-field="duplicate key"]').selectOption('payment_ref');
  await p.locator('[data-role="run"]').click();
@@ -32,6 +34,7 @@ test('duplicate inspector scans a selected dynamic table and exports only actual
 });
 test('engine workspace refuses to fabricate output when no dynamic table is available',async({page})=>{
  await page.goto('/');
+ await page.locator('#nav-gapfinder').click();
  const p=page.locator('sl-tab-panel[name="gapfinder"]');
  await expect(p.locator('[data-role="status"]')).toContainText('Import structured data');
  await p.locator('[data-role="run"]').click();
