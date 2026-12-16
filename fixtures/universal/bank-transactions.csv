@@ -1,0 +1,4 @@
+Transaction Ref,Posting Date,Debit,Credit,Currency,Account Number
+BT-1001,2026-12-01,125.50,0,USD,001234
+BT-1002,2026-12-02,0,125.50,USD,001234
+BT-1003,2026-12-03,45.00,0,USD,001234
