@@ -3,6 +3,11 @@ import {test,expect} from '@playwright/test';
 async function openEngine(page, id) {
  await page.getByRole('button', {name:'Toggle Navigation Drawer'}).click();
  await page.locator('#nav-' + id).click();
+ const drawer = page.locator('#engine-drawer');
+ const closeButton = page.getByRole('button', {name:'Close Drawer'});
+ await closeButton.click();
+ await expect.poll(() => drawer.evaluate(element => element.classList.contains('-translate-x-full'))).toBe(true);
+ await expect(page.locator('#drawer-overlay')).toHaveClass(/hidden/);
 }
 test('workspace calculator consumes dynamic imported records and preserves source provenance',async({page})=>{
  await page.goto('/');
