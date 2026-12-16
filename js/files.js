@@ -19,7 +19,7 @@ function activateDataset(id){
  const d=FILES_STATE.datasets.find(x=>x.id===id);FILES_STATE.activeDatasetId=d?d.id:'sample';
  SYSTEM_STATE.ledger=d?d.ledger.slice():[];SYSTEM_STATE.invoices=d?d.invoices.slice():[];
  const failures=refreshSharedEngines(),s=document.getElementById('dataset-status');
- if(s)s.textContent=d?'Active imported workspace · '+SYSTEM_STATE.ledger.length+' ledger + '+SYSTEM_STATE.invoices.length+' invoice records. '+(failures.length?'Engine refresh issues: '+failures.join('; '):'All engines refreshed.'):'Sample mode: no sample records are active.';
+ if(s)s.textContent=d?'Active imported '+d.type+' dataset · shared workspace · '+SYSTEM_STATE.ledger.length+' ledger + '+SYSTEM_STATE.invoices.length+' invoice records. '+(failures.length?'Engine refresh issues: '+failures.join('; '):'All engines refreshed.'):'Sample mode: no sample records are active.';
  return failures;
 }
 
