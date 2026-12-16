@@ -111,3 +111,28 @@ test('reconciliation matcher enforces one-to-one keys, mapped constraints, and s
  expect(integrity.right.raw_values['Amount']).toBe('100.00');
  expect(integrity.right.source.fileName).toBe('ledger.csv');
 });
+
+test('duplicate inspector normalizes composite keys, excludes blank keys, and preserves provenance',async({page})=>{
+ await page.goto('/');
+ await page.evaluate(()=>{
+  const h=['Reference','Vendor'],rows=[
+   [' INV-7 ',' Acme '],['inv-7','acme'],['INV-7|ACME','Other'],['',''],['','']
+  ];
+  const schema=UniversalData.profile(h,rows);
+  const records=UniversalData.mapRows(h,rows,schema,{fileName:'vendor-bills.csv',sheetName:'Bills',firstRow:2}).accepted;
+  FILES_STATE.datasets.push({id:'composite-duplicates',name:'Composite duplicate case',count:records.length,tables:[{id:'bills',name:'Bills',schema,records,rowCount:records.length}]});
+  FinSysWorkspaceEngines.refresh();
+ });
+ await openEngine(page,'duplicates');
+ const p=page.locator('sl-tab-panel[name="duplicates"]');
+ await p.locator('[data-field="duplicate key"]').selectOption('reference');
+ await p.locator('[data-field="secondary field"]').selectOption('vendor');
+ await p.locator('[data-role="run"]').click();
+ await expect(p.locator('[data-role="status"]')).toContainText('2 records belong to 1 exact duplicate groups');
+ await expect(p.locator('[data-role="results"]')).toContainText('DUP-0001');
+ await expect(p.locator('[data-role="results"]')).toContainText('vendor-bills.csv');
+ await expect(p.locator('[data-role="results"]')).toContainText('SourceRow');
+ const raw=await page.evaluate(()=>FILES_STATE.datasets[0].tables[0].records.map(r=>r.raw_values));
+ expect(raw[0].Reference).toBe(' INV-7 ');
+ expect(raw[1].Reference).toBe('inv-7');
+});
