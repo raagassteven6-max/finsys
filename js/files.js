@@ -27,7 +27,7 @@ function activateDataset(id){
  const d=FILES_STATE.datasets.find(x=>x.id===id);FILES_STATE.activeDatasetId=d?d.id:'sample';
  SYSTEM_STATE.ledger=d?d.ledger.slice():[];SYSTEM_STATE.invoices=d?d.invoices.slice():[];
  SYSTEM_STATE.datasets=d?(d.tables||[]):[];
- const failures=refreshSharedEngines(),s=document.getElementById('dataset-status');
+ const failures=refreshSharedEngines(),s=document.getElementById('dataset-status');if(window.FinSysWorkspaceEngines)window.FinSysWorkspaceEngines.refresh();
  if(s)s.textContent=d?(d.type==='invoice'?'Active imported invoice dataset · ':d.type==='ledger'?'Active imported ledger dataset · ':'Active imported workspace · '+SYSTEM_STATE.ledger.length+' ledger + '+SYSTEM_STATE.invoices.length+' invoice records · '+SYSTEM_STATE.datasets.length+' dynamic tables. '+(failures.length?'Engine refresh issues: '+failures.join('; '):'Legacy engine views refreshed.')):'Sample mode: no imported records are active.';
  const compat=document.getElementById('dataset-engine-compatibility');
  if(compat&&d){const results=(d.tables||[]).flatMap(t=>ENGINE_CONTRACTS.map(e=>({table:t.name,engine:e.name,...UniversalData.checkRequirements(t.schema,e.requires)})));compat.innerHTML='<b>Engine compatibility by table</b><ul>'+results.map(x=>'<li>'+esc(x.table)+' → '+esc(x.engine)+': '+(x.compatible?'<span class="text-green-700">Compatible</span>':'<span class="text-amber-700">Needs mapping: '+esc([...x.missing,...x.incompatible.map(y=>y.field+' ('+y.expected+' expected)')].join(', '))+'</span>')+'</li>').join('')+'</ul>';}
@@ -156,7 +156,7 @@ function commitImport(){
    workspace.count=workspace.ledger.length+workspace.invoices.length+(workspace.tables||[]).reduce((n,t)=>n+t.rowCount,0);
    FILES_STATE.activeDatasetId=workspace.id;datasetUi();const failures=activateDataset(workspace.id);
    status.textContent='Successfully imported '+rows.length+' '+(p.type==='generic'?'dynamic records':p.type+' rows')+' into the shared workspace. Workspace total: '+workspace.count+' records across '+(workspace.tables||[]).length+' dynamic tables, '+workspace.ledger.length+' ledger and '+workspace.invoices.length+' invoice records. '+(p.result.rejected?.length||0)+' rejected. '+(failures.length?'Engine view issues: '+failures.join('; '):'Workspace refreshed.');
-   status.dataset.imported='true';status.setAttribute('aria-live','polite');
+   status.dataset.imported='true';status.setAttribute('aria-live','polite');if(window.FinSysWorkspaceEngines)window.FinSysWorkspaceEngines.refresh();
  }catch(e){status.textContent='Import failed: '+(e?.message||String(e));console.error('FinSys import commit failed',e);}
  finally{button.textContent='Import accepted rows';button.disabled=!p?.result?.accepted?.length;}
 }
