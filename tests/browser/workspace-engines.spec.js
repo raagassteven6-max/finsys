@@ -41,3 +41,18 @@ test('engine workspace refuses to fabricate output when no dynamic table is avai
  await expect(p.locator('[data-role="status"]')).toContainText('No imported records available');
  await expect(p.locator('[data-role="results"]')).toBeEmpty();
 });
+
+test('Required and Unique constraints reject invalid rows without changing raw source values',async({page})=>{
+ await page.goto('/');
+ const result=await page.evaluate(()=>{
+  const headers=['Payment ID','Amount'],rows=[['P-1','10.00'],['P-1','20.00'],['','30.00']];
+  const schema=UniversalData.applyFieldMappings(UniversalData.profile(headers,rows),{'Payment ID':{required:true,unique:true}});
+  const mapped=UniversalData.mapRows(headers,rows,schema,{fileName:'constraints.csv',firstRow:2});
+  const issues=UniversalData.validate(mapped.accepted,schema);
+  return {issues,raw:mapped.accepted.map(r=>r.raw_values['Payment ID']),sourceRows:mapped.accepted.map(r=>r.source.rowNumber),uniqueDefault:UniversalData.profile(headers,rows).fields[0].unique};
+ });
+ expect(result.issues.filter(x=>x.severity==='error').length).toBe(3);
+ expect(result.raw).toEqual(['P-1','P-1','']);
+ expect(result.sourceRows).toEqual([2,3,4]);
+ expect(result.uniqueDefault).toBe(false);
+});
