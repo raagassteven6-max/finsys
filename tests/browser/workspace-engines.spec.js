@@ -66,3 +66,48 @@ test('Required and Unique constraints reject invalid rows without changing raw s
  expect(result.sourceRows).toEqual([2,3,4]);
  expect(result.uniqueDefault).toBe(false);
 });
+
+test('reconciliation matcher enforces one-to-one keys, mapped constraints, and source provenance',async({page})=>{
+ await page.goto('/');
+ await page.evaluate(()=>{
+  const leftHeaders=['Invoice Number','Amount','Date','Currency'];
+  const leftRows=[['INV-1','100.00','2026-01-10','USD'],['INV-2','200.00','2026-01-10','USD'],['INV-3','50.00','2026-01-10','USD']];
+  const rightHeaders=['Invoice Number','Amount','Date','Currency'];
+  const rightRows=[['INV-1','100.00','2026-01-10','USD'],['INV-2','250.00','2026-01-10','USD'],['INV-3','50.00','2026-01-10','USD'],['INV-3','50.00','2026-01-10','USD']];
+  const leftSchema=UniversalData.profile(leftHeaders,leftRows,{title:'Invoice register'});
+  const rightSchema=UniversalData.profile(rightHeaders,rightRows,{title:'Ledger export'});
+  const left=UniversalData.mapRows(leftHeaders,leftRows,leftSchema,{fileName:'invoices.csv',sheetName:'Invoices',firstRow:2}).accepted;
+  const right=UniversalData.mapRows(rightHeaders,rightRows,rightSchema,{fileName:'ledger.csv',sheetName:'Transactions',firstRow:2}).accepted;
+  FILES_STATE.datasets.push({id:'matcher-case',name:'Matcher case',count:7,tables:[
+   {id:'invoices',name:'Invoices',schema:leftSchema,records:left,rowCount:left.length},
+   {id:'ledger',name:'Ledger',schema:rightSchema,records:right,rowCount:right.length}
+  ]});
+  FinSysWorkspaceEngines.refresh();
+ });
+ await openEngine(page,'matcher');
+ const p=page.locator('sl-tab-panel[name="matcher"]');
+ await p.locator('[data-field="match key"]').selectOption('invoice_number');
+ await p.locator('[data-field="compare key"]').selectOption('invoice_number');
+ await p.locator('[data-field="amount"]').selectOption('amount');
+ await p.locator('[data-field="compare amount"]').selectOption('amount');
+ await p.locator('[data-field="date"]').selectOption('date');
+ await p.locator('[data-field="compare date"]').selectOption('date');
+ await p.locator('[data-field="currency"]').selectOption('currency');
+ await p.locator('[data-field="compare currency"]').selectOption('currency');
+ await p.locator('[data-role="run"]').click();
+ await expect(p.locator('[data-role="status"]')).toContainText('1 matched');
+ await expect(p.locator('[data-role="status"]')).toContainText('2 exceptions');
+ await expect(p.locator('[data-role="results"]')).toContainText('Matched: unique key');
+ await expect(p.locator('[data-role="results"]')).toContainText('Rejected: amount outside tolerance');
+ await expect(p.locator('[data-role="results"]')).toContainText('Ambiguous comparison key');
+ await expect(p.locator('[data-role="results"]')).toContainText('invoices.csv');
+ await expect(p.locator('[data-role="results"]')).toContainText('ledger.csv');
+ const integrity=await page.evaluate(()=>({
+  left:FILES_STATE.datasets[0].tables[0].records[0],
+  right:FILES_STATE.datasets[0].tables[1].records[0]
+ }));
+ expect(integrity.left.raw_values['Amount']).toBe('100.00');
+ expect(integrity.left.source.fileName).toBe('invoices.csv');
+ expect(integrity.right.raw_values['Amount']).toBe('100.00');
+ expect(integrity.right.source.fileName).toBe('ledger.csv');
+});
