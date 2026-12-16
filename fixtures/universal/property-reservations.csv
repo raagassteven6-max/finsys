@@ -1,0 +1,3 @@
+Reservation Ref,Property Code,Guest Name,Arrival Date,Departure Date,Nights,Gross Earnings,Platform Fee,Host Payout,Currency
+BK-1001,PROP-01,Maria Santos,2026-11-01,2026-11-05,4,18000,540,17460,PHP
+BK-1002,PROP-02,James Carter,2026-11-03,2026-11-06,3,13500,405,13095,PHP
