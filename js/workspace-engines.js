@@ -29,7 +29,31 @@ function initPanel(id){
  let result=[],summary='';
  const val=(r,k)=>r.values?.[k]??'';
  if(id==='calculator'){const f=get('amount'),g=get('group by');if(!f){summary='Choose an amount field.';}else{const groups=new Map();for(const r of records){const raw=val(r,f);if(raw===''||raw===null)continue;const n=Number(String(raw).replace(/,/g,''));if(!Number.isFinite(n))continue;const key=g?String(val(r,g)||'(blank)'):'Total';groups.set(key,(groups.get(key)||0)+n);}result=[...groups].map(([k,v])=>({Group:k,Records:records.filter(r=>!g||String(val(r,g)||'(blank)')===k).length,Sum:v}));summary='Calculated '+result.reduce((n,x)=>n+x.Records,0)+' numeric records. Values are summed in source units; no currency conversion or implicit decimal scaling is applied.';}}
- if(id==='duplicates'){const f=get('duplicate key'),s=get('secondary field');if(!f)summary='Choose a duplicate key field.';else{const groups=new Map();records.forEach((r,i)=>{const k=String(val(r,f)).trim().toLowerCase()+(s?'|'+String(val(r,s)).trim().toLowerCase():'');if(!k.replace('|',''))return;groups.set(k,[...(groups.get(k)||[]),{r,i}]);});result=[...groups.values()].filter(g=>g.length>1).flatMap(g=>g.map(x=>({Record:x.r.record_id,SourceRow:x.r.source?.rowNumber,DuplicateGroup:g.map(y=>y.r.record_id).join(' / ')})));summary=result.length+' records belong to exact duplicate groups. No source records were changed.';}}
+ if(id==='duplicates'){
+  const f=get('duplicate key'),s=get('secondary field');
+  if(!f)summary='Choose a duplicate key field.';
+  else{
+   const normalize=v=>String(v??'').normalize('NFKC').trim().toLocaleLowerCase();
+   const groups=new Map();
+   records.forEach(r=>{
+    const primary=normalize(val(r,f)),secondary=s?normalize(val(r,s)):null;
+    if(!primary&&(!s||!secondary))return;
+    const key=JSON.stringify(s?[primary,secondary]:[primary]);
+    groups.set(key,[...(groups.get(key)||[]),r]);
+   });
+   const duplicateGroups=[...groups.entries()].filter(([,g])=>g.length>1);
+   result=duplicateGroups.flatMap(([key,g],groupIndex)=>g.map(r=>({
+    Record:r.record_id,
+    DuplicateGroup:'DUP-'+String(groupIndex+1).padStart(4,'0'),
+    KeyValue:val(r,f),
+    SecondaryValue:s?val(r,s):'',
+    SourceFile:r.source?.fileName||'',
+    Sheet:r.source?.sheetName||'',
+    SourceRow:r.source?.rowNumber??''
+   })));
+   summary=result.length+' records belong to '+duplicateGroups.length+' exact duplicate groups. Matching uses NFKC normalization, trimmed whitespace and case-folding; blank keys are excluded. Composite keys are compared as separate field values, not delimiter-concatenated strings. No source records were changed.';
+  }
+ }
  if(id==='resolver'){const f=get('entity field'),q=String($('resolver-q')?.value||'').trim().toLowerCase();if(!f)summary='Choose an entity field.';else{result=records.filter(r=>!q||String(val(r,f)).toLowerCase().includes(q)).map(r=>({Value:val(r,f),Record:r.record_id,SourceRow:r.source?.rowNumber}));summary=result.length+' matching records. This is literal substring search, not fuzzy identity resolution.';}}
  if(id==='gapfinder'){const f=get('amount'),target=Number(($('gap-target')?.value||'').replace(/,/g,''));if(!f||!Number.isFinite(target)||target<=0)summary='Choose an amount field and enter a positive target in source units.';else{const candidates=records.map(r=>({r,n:Number(String(val(r,f)).replace(/,/g,''))})).filter(x=>Number.isFinite(x.n)&&x.n>0).slice(0,100),found=[];function walk(i,sum,path){if(found.length>=20||path.length>8)return;if(path.length&&Math.abs(sum-target)<0.000001){found.push(path);return;}for(let j=i;j<candidates.length;j++)walk(j+1,sum+candidates[j].n,[...path,candidates[j]]);}walk(0,0,[]);result=found.map(g=>({Records:g.map(x=>x.r.record_id).join(' + '),Sum:g.reduce((n,x)=>n+x.n,0)}));summary=result.length+' bounded subset matches found among at most 100 records (max 8 per match).';}}
  if(id==='matcher'){
