@@ -53,11 +53,11 @@ function initPanel(id){
      if(!candidates.length){base.Status='Unmatched: no comparison key';return base;}
      if(candidates.length>1||(rightCounts.get(key)||0)>1){base.Status='Ambiguous comparison key: multiple candidates';return base;}
      const hit=candidates[0];base.Match=hit.record_id;base.CompareFile=hit.source?.fileName||'';base.CompareSheet=hit.source?.sheetName||'';base.CompareRow=hit.source?.rowNumber??'';
-     if(used.has(hit.record_id)){base.Status='Unmatched: comparison record already consumed';return base;}
+     if(used.has(hit)){base.Status='Unmatched: comparison record already consumed';return base;}
      if(cf&&cf2){const lc=String(val(r,cf)||'').trim().toUpperCase(),rc=String(val(hit,cf2)||'').trim().toUpperCase();if(lc&&rc&&lc!==rc){base.Status='Rejected: currency mismatch';return base;}}
      if(a&&af){const lv=Number(String(val(r,a)).replace(/,/g,'')),rv=Number(String(val(hit,af)).replace(/,/g,''));base.Amount=Number.isFinite(lv)?lv:null;base.CompareAmount=Number.isFinite(rv)?rv:null;if(!Number.isFinite(lv)||!Number.isFinite(rv)){base.Status='Rejected: invalid mapped amount';return base;}base.AmountDifference=lv-rv;if(Math.abs(lv-rv)>tolerance){base.Status='Rejected: amount outside tolerance';return base;}}
      if(df&&df2){const ld=Date.parse(val(r,df)),rd=Date.parse(val(hit,df2));if(!Number.isFinite(ld)||!Number.isFinite(rd)){base.Status='Rejected: invalid mapped date';return base;}const days=Math.abs(ld-rd)/86400000;if(days>dateWindow){base.Status='Rejected: date outside window';return base;}}
-     used.add(hit.record_id);base.Status='Matched: unique key and mapped constraints satisfied';return base;
+     used.add(hit);base.Status='Matched: unique key and mapped constraints satisfied';return base;
     });
     const matched=result.filter(x=>x.Status.startsWith('Matched:')).length,ambiguous=result.filter(x=>x.Status.startsWith('Ambiguous')).length;
     summary=matched+' matched · '+(result.length-matched)+' exceptions · '+ambiguous+' ambiguous. Exact normalized keys only; comparison records are consumed at most once. Amount/date checks run only when both corresponding fields are mapped. Currency checks run only when both currency fields are mapped. Original records and raw source values are unchanged.';
