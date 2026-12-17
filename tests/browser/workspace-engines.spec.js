@@ -136,3 +136,52 @@ test('duplicate inspector normalizes composite keys, excludes blank keys, and pr
  expect(raw[0].Reference).toBe(' INV-7 ');
  expect(raw[1].Reference).toBe('inv-7');
 });
+
+
+test('original engine buttons execute the selected workspace adapter instead of legacy empty state',async({page})=>{
+ await page.goto('/');
+ await page.evaluate(()=>{
+  const h=['Invoice Number','Amount','Currency'],rows=[['INV-1','100.00','USD'],['INV-2','25.50','USD']];
+  const schema=UniversalData.profile(h,rows,{title:'Original button integration'});
+  const records=UniversalData.mapRows(h,rows,schema,{fileName:'original-button.csv',firstRow:2}).accepted;
+  FILES_STATE.datasets.push({id:'original-button',name:'Original button dataset',count:2,tables:[{id:'original-table',name:'Invoices',schema,records,rowCount:2}]});
+  FinSysWorkspaceEngines.refresh();
+ });
+ await openEngine(page,'calculator');
+ const p=page.locator('sl-tab-panel[name="calculator"]');
+ await p.locator('[data-field="amount"]').selectOption('amount');
+ await p.locator('[data-field="currency"]').selectOption('currency');
+ await p.locator('#calc-op').selectOption('average');
+ await p.locator('#calc-curr').fill('USD');
+ await p.getByRole('button',{name:'Calculate Metrics'}).click();
+ await expect(p.locator('[data-role="status"]')).toContainText('using average');
+ await expect(p.locator('#out-calc-results')).toContainText('62.75');
+ await expect(p.locator('#out-calc-results')).toContainText('original-button.csv');
+ const untouched=await page.evaluate(()=>FILES_STATE.datasets[0].tables[0].records.map(r=>r.raw_values.Amount));
+ expect(untouched).toEqual(['100.00','25.50']);
+});
+test('original reconciliation button shares the mapped two-table matcher and its legacy tolerances',async({page})=>{
+ await page.goto('/');
+ await page.evaluate(()=>{
+  const h=['Reference','Amount'],a=[['A-1','10.00'],['A-2','20.00']],b=[['A-1','10.50'],['A-2','20.00']];
+  const sa=UniversalData.profile(h,a),sb=UniversalData.profile(h,b);
+  const ra=UniversalData.mapRows(h,a,sa,{fileName:'source.csv'}).accepted,rb=UniversalData.mapRows(h,b,sb,{fileName:'compare.csv'}).accepted;
+  FILES_STATE.datasets.push({id:'left',name:'Left',tables:[{id:'left-table',name:'Source',schema:sa,records:ra,rowCount:2}]},{id:'right',name:'Right',tables:[{id:'right-table',name:'Compare',schema:sb,records:rb,rowCount:2}]});
+  FinSysWorkspaceEngines.refresh();
+ });
+ await openEngine(page,'matcher');
+ const p=page.locator('sl-tab-panel[name="matcher"]');
+ await p.locator('[data-role="table"]').selectOption('0');
+ await p.locator('[data-role="second"]').selectOption('1');
+ await p.locator('[data-field="match key"]').selectOption('reference');
+ await p.locator('[data-field="compare key"]').selectOption('reference');
+ await p.locator('[data-field="amount"]').selectOption('amount');
+ await p.locator('[data-field="compare amount"]').selectOption('amount');
+ await p.locator('[data-match-tolerance]').fill('0.50');
+ await p.locator('[data-date-window]').fill('0');
+ await p.locator('#match-input-tol').fill('0.50');
+ await p.locator('#match-input-window').fill('0');
+ await p.getByRole('button',{name:'Execute Match Engine'}).click();
+ await expect(p.locator('[data-role="status"]')).toContainText('2 matched');
+ await expect(p.locator('#out-matcher-results')).toContainText('compare.csv');
+});
