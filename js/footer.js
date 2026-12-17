@@ -85,6 +85,51 @@
     if (event.key === 'Escape') closeModal('legal-modal');
   });
 
+  function enrichFooter() {
+    const footer = document.getElementById('app-footer');
+    if (!footer) return;
+    const engineList = footer.querySelector('nav[aria-label="Engines"] ul');
+    if (engineList) {
+      const entries = [
+        ['features', 'FinSys Features'],
+        ['calculator', 'Calculator & Math'],
+        ['patcheditor', 'Excel Patch Editor']
+      ];
+      entries.forEach(function (entry) {
+        if (engineList.querySelector('[data-nav="' + entry[0] + '"]')) return;
+        const item = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.nav = entry[0];
+        button.className = 'footer-link';
+        button.textContent = entry[1];
+        item.appendChild(button);
+        engineList.appendChild(item);
+      });
+    }
+    const description = footer.querySelector('.max-w-md');
+    if (description) {
+      description.textContent = 'A browser-based workspace for importing structured financial data, reviewing source records, mapping fields, and running reconciliation and analysis workflows. Results are decision-support outputs and should be checked against the original records before use.';
+    }
+    const copyright = footer.querySelector('.border-t img')?.parentElement?.querySelector('span');
+    if (copyright) copyright.textContent = '© 2026 FinSys VA. All rights reserved.';
+    const repeatedLegal = footer.querySelector('.border-t ul');
+    if (repeatedLegal) {
+      repeatedLegal.querySelectorAll('[data-legal]').forEach(function (button) {
+        button.closest('li')?.remove();
+      });
+      const version = repeatedLegal.querySelector('li');
+      if (version) version.textContent = 'Product information and policies';
+      repeatedLegal.setAttribute('aria-label', 'Footer information');
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', enrichFooter, { once: true });
+  } else {
+    enrichFooter();
+  }
+
   window.FinSysFooter = Object.freeze({
     legalKeys: Object.freeze(Object.keys(LEGAL)),
     openLegal: openLegal
