@@ -98,6 +98,8 @@ window.addEventListener('DOMContentLoaded',()=>{init();document.getElementById('
 function runOriginal(id){
  const root=document.querySelector('[data-workspace-engine="'+id+'"]');
  if(!root||typeof root._runWorkspaceEngine!=='function')return false;
+ const available=tables(),selected=root.querySelector('[data-role=table]')?.value||'0';
+ if(!(available[Number(selected)]?.table.records||[]).length)return false;
  if(id==='matcher'){
   const tol=Number(($('match-input-tol')?.value||'0').replace(/,/g,'')),days=Number($('match-input-window')?.value||0);
   if(Number.isFinite(tol)&&tol>=0)root.querySelector('[data-match-tolerance]').value=String(tol);
