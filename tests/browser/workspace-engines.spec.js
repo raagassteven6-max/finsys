@@ -185,3 +185,37 @@ test('original reconciliation button shares the mapped two-table matcher and its
  await expect(p.locator('[data-role="status"]')).toContainText('2 matched');
  await expect(p.locator('#out-matcher-results')).toContainText('compare.csv');
 });
+
+
+test('original duplicate, resolver and discrepancy buttons use their mapped workspace records',async({page})=>{
+ await page.goto('/');
+ await page.evaluate(()=>{
+  const h=['Reference','Vendor','Amount'],rows=[['R-1','Acme Services','10.00'],['R-1','Acme Services','10.00'],['R-2','Acme Group','20.00']];
+  const schema=UniversalData.profile(h,rows),records=UniversalData.mapRows(h,rows,schema,{fileName:'multi-engine.csv',firstRow:2}).accepted;
+  FILES_STATE.datasets.push({id:'multi-engine',name:'Multi engine',tables:[{id:'multi-table',name:'Payments',schema,records,rowCount:3}]});
+  FinSysWorkspaceEngines.refresh();
+ });
+ await openEngine(page,'duplicates');
+ let p=page.locator('sl-tab-panel[name="duplicates"]');
+ await p.locator('[data-field="duplicate key"]').selectOption('reference');
+ await p.getByRole('button',{name:'Execute Duplicate Scan'}).click();
+ await expect(p.locator('#out-dup-results')).toContainText('DUP-0001');
+ await openEngine(page,'resolver');
+ p=page.locator('sl-tab-panel[name="resolver"]');
+ await p.locator('[data-field="entity field"]').selectOption('vendor');
+ await p.locator('#resolver-q').fill('Acme');
+ await p.getByRole('button',{name:'Search Entities'}).click();
+ await expect(p.locator('#out-resolver-results')).toContainText('Acme Services');
+ await openEngine(page,'gapfinder');
+ p=page.locator('sl-tab-panel[name="gapfinder"]');
+ await p.locator('[data-field="amount"]').selectOption('amount');
+ await p.locator('#gap-target').fill('30');
+ await p.locator('#gap-tol').fill('0');
+ await p.locator('#gap-maxk').fill('2');
+ await p.getByRole('button',{name:'Run Solver'}).click();
+ await expect(p.locator('#out-gap-results')).toContainText('rec_');
+ await expect(p.locator('#out-gap-results')).toContainText('30');
+ const raw=await page.evaluate(()=>FILES_STATE.datasets[0].tables[0].records.map(r=>r.raw_values));
+ expect(raw[0].Amount).toBe('10.00');
+ expect(raw[0].source).toBeUndefined();
+});
