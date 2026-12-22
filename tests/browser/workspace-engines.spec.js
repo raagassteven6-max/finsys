@@ -348,3 +348,23 @@ test('FX conversion respects three-decimal currencies and rounds negative half v
  await expect(panel.locator('[data-role="results"]')).toContainText('-1.235');await expect(panel.locator('[data-role="results"]')).toContainText('KWD');
  expect(await page.evaluate(()=>FILES_STATE.datasets.find(d=>d.id==='fx-kwd').tables[0].records.length)).toBe(1);
 });
+
+test('engine run results, mappings and source context are durably recorded across reloads',async({page})=>{
+ await page.goto('/');await page.evaluate(()=>window.FinSysReady);
+ await page.evaluate(async()=>{
+  const headers=['Reference','Amount','Currency'],rows=[['AUDIT-1','125.50','USD'],['AUDIT-2','74.50','USD']],schema=UniversalData.profile(headers,rows),records=UniversalData.mapRows(headers,rows,schema,{fileName:'audit-ledger.csv'}).accepted;
+  FILES_STATE.datasets.push({id:'audit-workspace',name:'Audit workspace',tables:[{id:'audit-table',name:'Audit ledger',schema,records,rowCount:records.length}],sources:[],count:records.length});
+  FILES_STATE.activeDatasetId='audit-workspace';await persistClientState();FinSysWorkspaceEngines.refresh();
+ });
+ await openEngine(page,'calculator');const panel=page.locator('[data-workspace-engine="calculator"]');
+ const fields=await page.evaluate(()=>{const schema=UniversalData.profile(['Reference','Amount','Currency'],[['AUDIT-1','125.50','USD']]);return schema.fields.map(x=>x.name);});
+ await panel.locator('[data-field="amount"]').selectOption(fields.find(x=>x.includes('amount')));
+ await panel.locator('[data-field="currency"]').selectOption(fields.find(x=>x.includes('currency')));
+ await page.locator('#calc-curr').fill('USD');await panel.locator('[data-role="run"]').click();
+ await expect(page.locator('#activity-history-list')).toContainText('calculator run on Audit workspace / Audit ledger');
+ await page.reload();await page.evaluate(()=>window.FinSysReady);
+ const saved=await page.evaluate(()=>FILES_STATE.history.filter(x=>x.action==='engine_run').at(-1));
+ expect(saved.details.engine).toBe('calculator');expect(saved.details.datasetId).toBe('audit-workspace');expect(saved.details.tableId).toBe('audit-table');
+ expect(saved.details.resultCount).toBe(1);expect(saved.details.results[0].Sum).toBe(200);
+ expect(saved.details.mappings.amount).toBeTruthy();expect(saved.details.recordCount).toBe(2);expect(saved.details.resultsTruncated).toBe(false);
+});
