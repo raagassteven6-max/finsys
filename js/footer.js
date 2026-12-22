@@ -1,6 +1,6 @@
 // FinSys VA — footer navigation and product notices.
 (function () {
-  const LAST_UPDATED = '18 December 2026';
+  const LAST_UPDATED = '23 December 2026';
   const LEGAL = {
     terms: {
       title: 'Terms of Use',
@@ -18,8 +18,8 @@
       title: 'Privacy Policy',
       paragraphs: [
         'This notice explains the data handling visible in the current FinSys VA browser application. It is a product-level description, not a representation that the application has completed an independent privacy or security certification.',
-        'When you import supported data, the application reads it in the browser to prepare tables, suggest or apply field mappings, validate records, and run the available financial analysis tools. Imported records, file objects, mapping profiles, and working results are held in the application’s in-memory session state. The current implementation does not provide a server-backed account, cloud workspace, or persistent audit-history service.',
-        'Because working data is held in memory, refreshing or closing the page can clear the active imported data and results. Do not treat the application as the system of record or as a backup. Save any exports you need and retain the original source files in an appropriately controlled location.',
+        'When you import supported data, the application reads it in the browser to prepare tables, suggest or apply field mappings, validate records, and run the available financial analysis tools. Imported datasets, mapping profiles, workspace data, and execution/audit history are stored locally in your browser using IndexedDB. The current implementation does not provide a server-backed account or cloud workspace. Browser-local storage is not synced across devices and is not a substitute for a managed backup.',
+        'Stored records can remain available after a refresh or browser restart on the same browser profile. Clearing site data, browser storage failures, or device loss can remove them. Do not treat browser storage as a managed backup or as a shared system of record. Export important results and retain original source files in a controlled location.',
         'The application code reviewed for this release does not implement a first-party upload endpoint, analytics account, or advertising profile. This does not mean that every network request is local: the page loads interface assets and libraries from external providers, including content delivery and font services. Those providers may receive connection information such as an IP address, browser details, and requested resource information when your browser retrieves their resources. Their handling is governed by their own notices and practices.',
         'Financial files may contain personal, employee, customer, supplier, banking, or other confidential information. Import only information you are authorised to process, limit it to what is necessary, and use a trusted device and browser. Avoid shared or public devices for sensitive work.',
         'The current application does not expose an in-product privacy request, account deletion, or persistent data-retention control. Since session data is held in browser memory, ending the page session clears that working state; this should not be confused with a verified secure-erasure process for every browser, operating system, backup, or third-party resource.',
@@ -40,8 +40,8 @@
     cookies: {
       title: 'Cookie and Browser Storage Notice',
       paragraphs: [
-        'The current FinSys VA application code does not intentionally create first-party cookies or use localStorage or sessionStorage to persist imported financial records. Its active imported files, datasets, mappings, and analysis state are maintained in browser memory for the current page session.',
-        'Refreshing or closing the page can clear that in-memory working state. This behaviour is not a promise of forensic or secure deletion from device memory, browser processes, operating-system caches, downloaded exports, or other locations outside the application’s control.',
+        'The current FinSys VA application uses IndexedDB in your browser to persist imported datasets, mapping profiles, workspace data, and execution/audit history. It does not intentionally use first-party cookies, localStorage, or sessionStorage for those records.',
+        'Stored records are tied to the current browser profile and device; they are not cloud-synced. Removing site data or losing the device may remove them. This behaviour is not a promise of forensic or secure deletion from every browser, operating-system, backup, or third-party location.',
         'The page retrieves some interface assets and libraries from external providers, including content delivery networks and font services. Those requests are made by your browser and may be subject to the providers’ own cookie, logging, and privacy practices. FinSys VA does not control those third-party practices.',
         'This notice does not claim that every third-party dependency is cookie-free or that the application has been independently tested for all browser storage behaviour. Browser extensions, security software, hosting infrastructure, and future dependency changes may also affect network or storage behaviour.'
       ]
