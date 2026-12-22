@@ -449,13 +449,13 @@
                 <svg class="w-6 h-6 fill-m3-error" viewBox="0 0 24 24"><path d="M16 1H4C2.9 1 2 1.9 2 3v14h2V3h12V1zm3 4H8C6.9 5 6 5.9 6 7v14C6 22.1 6.9 23 8 23h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
               </div>
               <div>
-                <h2 class="text-xl font-medium text-m3-onSurface">Duplicate Record Inspector</h2>
-                <p class="text-sm text-m3-onSurfaceVariant mt-1">Group exact duplicates using selected normalized fields. Source records are never automatically removed.</p>
+                <h2 class="text-xl font-medium text-m3-onSurface">Exact & Near-Duplicate Inspector</h2>
+                <p class="text-sm text-m3-onSurfaceVariant mt-1">Group exact duplicates and rank near-duplicate candidate pairs using selected normalized fields. Review suggestions manually; source records are never automatically merged or removed.</p>
               </div>
             </div>
 
             <div class="bg-m3-surfaceContainerLow rounded-2xl p-6 space-y-5">
-              <p class="text-sm text-m3-onSurfaceVariant">Exact duplicate grouping only. Near-duplicate scoring is not enabled.</p>
+              <p class="text-sm text-m3-onSurfaceVariant">Exact grouping plus near-duplicate candidate scoring. Candidate pairs are suggestions only; no records are merged or removed.</p>
               <button onclick="runDuplicateScan()" class="bg-m3-primary hover:bg-m3-primary/90 text-m3-onPrimary px-6 py-2.5 rounded-full text-sm font-medium m3-transition shadow-sm cursor-pointer">Execute Duplicate Scan</button>
             </div>
             <div id="out-dup-results" class="space-y-4"></div>

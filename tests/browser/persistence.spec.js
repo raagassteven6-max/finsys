@@ -1,4 +1,4 @@
-import{test,expect}from'@playwright/test';
+import{test,expect}from'@playwright/test';import{mkdtempSync,rmSync}from'node:fs';import{tmpdir}from'node:os';import{join}from'node:path';
 test('imported files, datasets, mappings and active workspace survive a full reload',async({page})=>{
  await page.goto('/');await page.evaluate(()=>window.FinSysReady);expect(await page.evaluate(()=>FinSysStorage.version)).toBe(2);await page.locator('button[data-nav="files"]').click();await expect(page.locator('#dataset-workspace')).toBeVisible();
  const csv='Reference,Vendor,Amount,Currency,Date\nINV-LOCAL,Harbor Services,125.50,USD,2026-12-01';
@@ -35,4 +35,20 @@ test('version 1 browser data upgrades to version 2 without deleting existing rec
  expect(migrated.fileIsFile).toBe(true);
  expect(migrated.dataset.name).toBe('Legacy workspace');
  expect(migrated.profile.Reference).toBe('reference_id');
+});
+
+test('IndexedDB data survives a full browser process restart',async({browser})=>{
+ const userDataDir=mkdtempSync(join(tmpdir(),'finsys-browser-restart-')),browserType=browser.browserType();let context=null;
+ try{
+  context=await browserType.launchPersistentContext(userDataDir,{headless:true});
+  let page=context.pages()[0]||await context.newPage();
+  await page.goto('http://127.0.0.1:4173/');await page.evaluate(()=>window.FinSysReady);
+  await page.evaluate(async()=>{FILES_STATE.datasets.push({id:'browser-restart',name:'Browser restart workspace',type:'shared',rows:[],ledger:[],invoices:[],tables:[],sources:[],count:0});FILES_STATE.activeDatasetId='browser-restart';await persistClientState();});
+  await context.close();context=null;
+  context=await browserType.launchPersistentContext(userDataDir,{headless:true});
+  page=context.pages()[0]||await context.newPage();
+  await page.goto('http://127.0.0.1:4173/');await page.evaluate(()=>window.FinSysReady);
+  const restored=await page.evaluate(()=>({active:FILES_STATE.activeDatasetId,workspace:FILES_STATE.datasets.find(d=>d.id==='browser-restart')?.name}));
+  expect(restored.active).toBe('browser-restart');expect(restored.workspace).toBe('Browser restart workspace');
+ }finally{if(context)await context.close();rmSync(userDataDir,{recursive:true,force:true});}
 });
