@@ -94,7 +94,7 @@ function initPanel(id){
       if(targetMinor===null||tolMinor===null)continue;
       const candidates=rightPool.filter(r=>eligible(target,r,cf,cf2,df,df2)).map(r=>({r,minor:toMinorUnits(val(r,af),scale)})).filter(x=>x.minor!==null&&x.minor!==0n).slice(0,30);
       const found=findSubset(targetMinor,candidates,tolMinor,maxItems);if(!found)continue;
-      const rows=found.items.map(x=>x.r),difference=targetMinor-found.sum;
+      const rows=found.items.map(x=>x.r).sort((a,b)=>String(a.record_id).localeCompare(String(b.record_id))),difference=targetMinor-found.sum;
       splitSuggestions.push({Record:target.record_id,SourceFile:target.source?.fileName||'',Sheet:target.source?.sheetName||'',SourceRow:target.source?.rowNumber??'',Match:rows.map(r=>r.record_id).join(' + '),CompareFile:[...new Set(rows.map(r=>r.source?.fileName).filter(Boolean))].join('; '),CompareSheet:[...new Set(rows.map(r=>r.source?.sheetName).filter(Boolean))].join('; '),CompareRow:rows.map(r=>r.source?.rowNumber??'').join('; '),Amount:val(target,a),CompareAmount:formatMinorUnits(found.sum,scale),AmountDifference:formatMinorUnits(difference,scale),Status:'Suggested split match (review only)',MatchType:'One source row → multiple comparison rows',Review:'Candidate only; no rows were consumed or changed'});
      }
      const leftPool=records.map((r,i)=>({r,i})).filter(x=>['Unmatched: no comparison key','Missing source key'].includes(baseRows[x.i].Status)&&!index.has(keyOf(val(x.r,f))));
@@ -103,7 +103,7 @@ function initPanel(id){
       const scale=currencyScale(cf2?val(target,cf2):''),targetMinor=toMinorUnits(val(target,af),scale),tolMinor=toMinorUnits(String(tolerance),scale);if(targetMinor===null||tolMinor===null)continue;
       const candidates=leftPool.filter(x=>eligible(target,x.r,cf2,cf,df2,df)).map(x=>({r:x.r,minor:toMinorUnits(val(x.r,a),scale)})).filter(x=>x.minor!==null&&x.minor!==0n).slice(0,30);
       const found=findSubset(targetMinor,candidates,tolMinor,maxItems);if(!found)continue;
-      const rows=found.items.map(x=>x.r),difference=found.sum-targetMinor;
+      const rows=found.items.map(x=>x.r).sort((a,b)=>String(a.record_id).localeCompare(String(b.record_id))),difference=found.sum-targetMinor;
       combinedSuggestions.push({Record:rows.map(r=>r.record_id).join(' + '),SourceFile:[...new Set(rows.map(r=>r.source?.fileName).filter(Boolean))].join('; '),Sheet:[...new Set(rows.map(r=>r.source?.sheetName).filter(Boolean))].join('; '),SourceRow:rows.map(r=>r.source?.rowNumber??'').join('; '),Match:target.record_id,CompareFile:target.source?.fileName||'',CompareSheet:target.source?.sheetName||'',CompareRow:target.source?.rowNumber??'',Amount:formatMinorUnits(found.sum,scale),CompareAmount:val(target,af),AmountDifference:formatMinorUnits(difference,scale),Status:'Suggested combined match (review only)',MatchType:'Multiple source rows → one comparison row',Review:'Candidate only; no rows were consumed or changed'});
      }
     }
