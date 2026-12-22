@@ -256,3 +256,38 @@ test('duplicate inspector ranks near-duplicate candidates without merging source
  await expect(panel.locator('[data-role="status"]')).toContainText(/no source records were changed or merged/i);
  expect(await page.evaluate(()=>FILES_STATE.datasets.find(d=>d.id==='near-duplicates').tables[0].records.length)).toBe(3);
 });
+
+test('reconciliation suggests one-to-many split matches using signed integer minor units without consuming records',async({page})=>{
+ await page.goto('/');await page.evaluate(()=>window.FinSysReady);
+ const fields=await page.evaluate(()=>{const headers=['Reference','Amount','Currency','Date'],rows=[['INV-100','100.00','USD','2026-12-01']],schema=UniversalData.profile(headers,rows);return schema.fields.map(x=>x.name);});
+ const amount=fields.find(x=>x.includes('amount')),reference=fields.find(x=>x.includes('reference')||x.includes('invoice')),currency=fields.find(x=>x==='currency'),date=fields.find(x=>x.includes('date'));
+ await page.evaluate(()=>{const headers=['Reference','Amount','Currency','Date'],leftRows=[['INV-100','100.00','USD','2026-12-01']],rightRows=[['PAY-1','40.00','USD','2026-12-01'],['PAY-2','60.00','USD','2026-12-01']],leftSchema=UniversalData.profile(headers,leftRows),rightSchema=UniversalData.profile(headers,rightRows),left=UniversalData.mapRows(headers,leftRows,leftSchema,{fileName:'invoice.csv'}).accepted,right=UniversalData.mapRows(headers,rightRows,rightSchema,{fileName:'payments.csv'}).accepted;FILES_STATE.datasets.push({id:'split-reconcile',name:'Split reconciliation',tables:[{id:'invoices',name:'Invoices',schema:leftSchema,records:left,rowCount:left.length},{id:'payments',name:'Payments',schema:rightSchema,records:right,rowCount:right.length}],sources:[],count:3});FinSysWorkspaceEngines.refresh();});
+ await openEngine(page,'matcher');const panel=page.locator('[data-workspace-engine="matcher"]');
+ await panel.locator('[data-role="table"]').selectOption('0');await panel.locator('[data-role="compare-table"]').selectOption('1');
+ await panel.locator('[data-field="match key"]').selectOption(reference);await panel.locator('[data-field="compare key"]').selectOption(reference);
+ await panel.locator('[data-field="amount"]').selectOption(amount);await panel.locator('[data-field="compare amount"]').selectOption(amount);
+ await panel.locator('[data-field="currency"]').selectOption(currency);await panel.locator('[data-field="compare currency"]').selectOption(currency);
+ await panel.locator('[data-field="date"]').selectOption(date);await panel.locator('[data-field="compare date"]').selectOption(date);
+ await panel.locator('[data-split-enabled]').check();await panel.locator('[data-match-tolerance]').fill('0');await panel.locator('[data-date-window]').fill('0');
+ await panel.locator('[data-role="run"]').click();
+ await expect(panel.locator('[data-role="results"]')).toContainText('Suggested split match (review only)');
+ await expect(panel.locator('[data-role="results"]')).toContainText('PAY-1 + PAY-2');
+ expect(await page.evaluate(()=>FILES_STATE.datasets.find(d=>d.id==='split-reconcile').tables[1].records.length)).toBe(2);
+});
+test('reconciliation suggests many-to-one combined matches for negative amounts without changing source rows',async({page})=>{
+ await page.goto('/');await page.evaluate(()=>window.FinSysReady);
+ const fields=await page.evaluate(()=>{const headers=['Reference','Amount','Currency','Date'],rows=[['REF-1','-40.00','USD','2026-12-01']],schema=UniversalData.profile(headers,rows);return schema.fields.map(x=>x.name);});
+ const amount=fields.find(x=>x.includes('amount')),reference=fields.find(x=>x.includes('reference')||x.includes('invoice')),currency=fields.find(x=>x==='currency'),date=fields.find(x=>x.includes('date'));
+ await page.evaluate(()=>{const headers=['Reference','Amount','Currency','Date'],leftRows=[['REF-1','-40.00','USD','2026-12-01'],['REF-2','-60.00','USD','2026-12-01']],rightRows=[['CREDIT-100','-100.00','USD','2026-12-01']],leftSchema=UniversalData.profile(headers,leftRows),rightSchema=UniversalData.profile(headers,rightRows),left=UniversalData.mapRows(headers,leftRows,leftSchema,{fileName:'credits.csv'}).accepted,right=UniversalData.mapRows(headers,rightRows,rightSchema,{fileName:'credit-total.csv'}).accepted;FILES_STATE.datasets.push({id:'combined-reconcile',name:'Combined reconciliation',tables:[{id:'credits',name:'Credits',schema:leftSchema,records:left,rowCount:left.length},{id:'total',name:'Total',schema:rightSchema,records:right,rowCount:right.length}],sources:[],count:3});FinSysWorkspaceEngines.refresh();});
+ await openEngine(page,'matcher');const panel=page.locator('[data-workspace-engine="matcher"]');
+ await panel.locator('[data-role="table"]').selectOption('0');await panel.locator('[data-role="compare-table"]').selectOption('1');
+ await panel.locator('[data-field="match key"]').selectOption(reference);await panel.locator('[data-field="compare key"]').selectOption(reference);
+ await panel.locator('[data-field="amount"]').selectOption(amount);await panel.locator('[data-field="compare amount"]').selectOption(amount);
+ await panel.locator('[data-field="currency"]').selectOption(currency);await panel.locator('[data-field="compare currency"]').selectOption(currency);
+ await panel.locator('[data-field="date"]').selectOption(date);await panel.locator('[data-field="compare date"]').selectOption(date);
+ await panel.locator('[data-split-enabled]').check();await panel.locator('[data-match-tolerance]').fill('0');await panel.locator('[data-date-window]').fill('0');
+ await panel.locator('[data-role="run"]').click();
+ await expect(panel.locator('[data-role="results"]')).toContainText('Suggested combined match (review only)');
+ await expect(panel.locator('[data-role="results"]')).toContainText('REF-1 + REF-2');
+ expect(await page.evaluate(()=>FILES_STATE.datasets.find(d=>d.id==='combined-reconcile').tables[0].records.length)).toBe(2);
+});
