@@ -373,7 +373,7 @@
             <div class="max-w-3xl mx-auto space-y-6 pt-10 border-t border-m3-outline/20">
               <h3 class="text-2xl font-medium text-m3-onSurface tracking-tight">Financial Data Tools</h3>
               <div class="space-y-4 text-m3-onSurfaceVariant leading-relaxed text-[15px]">
-                <p>Accounting and reconciliation shouldn't feel like a high-stakes treasure hunt. For years, financial analysts have battled with messy spreadsheets, spending countless hours ticking and tying ledger entries against vendor invoices. The pain points are universal: hunting down a $12.50 discrepancy caused by a missing receipt, dealing with fifty different variations of "Acme Corp" in the database, or the sheer terror of realizing a floating-point rounding error threw off the quarterly balance by a single penny.</p>
+                <p>Financial data often arrives in different formats and contains inconsistent names, duplicate entries, and unexplained totals. FinSys brings common review and reconciliation tasks into one browser-based workspace.</p>
                 
                 <p>FinSys VA was engineered to eliminate these exact headaches. Our <strong class="text-m3-primary font-medium">Multi-Tier Matcher</strong> completely automates the tedious line-by-line comparison, catching exact matches immediately while applying intelligent logic to catch the edge cases. When vendor names are an inconsistent mess across different departments, the <strong class="text-m3-tertiary font-medium">Entity Resolver</strong> acts as a Rosetta Stone, instantly normalizing names so nothing slips through the cracks.</p>
                 
@@ -645,10 +645,10 @@
   </div>
 
   <!-- MODALS -->
-  <div id="upload-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 m3-transition">
+  <div id="upload-modal" role="dialog" aria-modal="true" aria-labelledby="upload-modal-title" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 m3-transition">
     <div class="bg-m3-surface rounded-3xl max-w-xl w-full p-6 shadow-m3-3 relative">
       <div class="flex items-center justify-between border-b border-m3-surfaceVariant pb-4 mb-6">
-        <h3 class="text-xl font-medium text-m3-onSurface">Import financial data</h3>
+        <h3 id="upload-modal-title" class="text-xl font-medium text-m3-onSurface">Import financial data</h3>
         <button onclick="closeModal('upload-modal')" class="p-2 rounded-full text-m3-onSurfaceVariant hover:bg-m3-onSurfaceVariant/10 m3-transition cursor-pointer">✕</button>
       </div>
       <div class="border-2 border-dashed border-m3-outline bg-m3-surfaceContainerLow p-10 text-center space-y-3 rounded-2xl cursor-pointer hover:bg-m3-surfaceContainer m3-transition" >
