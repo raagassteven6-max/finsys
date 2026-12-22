@@ -1,13 +1,13 @@
 import{test,expect}from'@playwright/test';
 test('imported files, datasets, mappings and active workspace survive a full reload',async({page})=>{
- await page.goto('/');await page.evaluate(()=>window.FinSysReady);await page.locator('button[data-nav="files"]').click();await expect(page.locator('#dataset-workspace')).toBeVisible();
+ await page.goto('/');await page.evaluate(()=>window.FinSysReady);expect(await page.evaluate(()=>FinSysStorage.version)).toBe(2);await page.locator('button[data-nav="files"]').click();await expect(page.locator('#dataset-workspace')).toBeVisible();
  const csv='Reference,Vendor,Amount,Currency,Date\nINV-LOCAL,Harbor Services,125.50,USD,2026-12-01';
  await page.locator('#files-input').setInputFiles({name:'local-persistence.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});await page.evaluate(()=>window.lastImportPromise);
  await page.locator('[data-ud-name="Reference"]').fill('reference_id');await page.locator('[data-ud-name="Reference"]').dispatchEvent('change');await page.locator('#save-mapping-profile').click();await page.locator('#import-commit').click();
  await expect(page.locator('#import-result')).toContainText('Successfully imported 1 dynamic records');await expect(page.locator('#finsys-storage-status')).toContainText('Saved on this device');
  await page.reload();await page.evaluate(()=>window.FinSysReady);await page.locator('button[data-nav="files"]').click();await expect(page.locator('#dataset-select')).toHaveValue(/w/);
- const restored=await page.evaluate(()=>({file:FILES_STATE.items.some(x=>x.name==='local-persistence.csv'&&x.file instanceof File),dataset:FILES_STATE.datasets.find(d=>d.id===FILES_STATE.activeDatasetId),profiles:Object.keys(FILES_STATE.mappingProfiles)}));
- expect(restored.file).toBe(true);expect(restored.dataset.tables[0].records[0].raw_values.Vendor).toBe('Harbor Services');expect(restored.dataset.tables[0].records[0].source.fileName).toBe('local-persistence.csv');expect(restored.profiles).toHaveLength(1);await expect(page.locator('#finsys-storage-status')).toContainText('Restored saved browser data');
+ const restored=await page.evaluate(()=>({file:FILES_STATE.items.some(x=>x.name==='local-persistence.csv'&&x.file instanceof File),dataset:FILES_STATE.datasets.find(d=>d.id===FILES_STATE.activeDatasetId),profiles:Object.keys(FILES_STATE.mappingProfiles),history:FILES_STATE.history}));
+ expect(restored.file).toBe(true);expect(restored.dataset.tables[0].records[0].raw_values.Vendor).toBe('Harbor Services');expect(restored.dataset.tables[0].records[0].source.fileName).toBe('local-persistence.csv');expect(restored.profiles).toHaveLength(1);expect(restored.history.some(x=>x.action==='dataset_imported')).toBe(true);expect(restored.history.some(x=>x.action==='file_added')).toBe(true);expect(restored.history.some(x=>x.action==='mapping_profile_saved')).toBe(true);await expect(page.locator('#activity-history-list')).toContainText('Imported 1 rows from local-persistence.csv');await expect(page.locator('#finsys-storage-status')).toContainText('Restored saved browser data');
 });
 test('active workspace selection and source dataset survive reload',async({page})=>{
  await page.goto('/');await page.evaluate(()=>window.FinSysReady);await page.locator('button[data-nav="files"]').click();await expect(page.locator('#dataset-workspace')).toBeVisible();
