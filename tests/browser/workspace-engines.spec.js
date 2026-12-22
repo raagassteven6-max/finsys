@@ -336,3 +336,15 @@ test('calculator performs auditable FX conversion with user-supplied rate and cu
  await expect(panel.locator('[data-role="results"]')).toContainText('8437.50');await expect(panel.locator('[data-role="results"]')).toContainText('PHP');await expect(panel.locator('[data-role="results"]')).toContainText('User-supplied bank rate');
  expect(await page.evaluate(()=>FILES_STATE.datasets.find(d=>d.id==='fx-calculator').tables[0].records.length)).toBe(2);
 });
+
+test('FX conversion respects three-decimal currencies and rounds negative half values away from zero',async({page})=>{
+ await page.goto('/');await page.evaluate(()=>window.FinSysReady);
+ await page.evaluate(()=>{const headers=['Reference','Amount','Currency'],rows=[['REFUND-1','-1.00','USD']],schema=UniversalData.profile(headers,rows),records=UniversalData.mapRows(headers,rows,schema,{fileName:'refund.csv'}).accepted;FILES_STATE.datasets.push({id:'fx-kwd',name:'KWD conversion',tables:[{id:'refunds',name:'Refunds',schema,records,rowCount:records.length}],sources:[],count:1});FinSysWorkspaceEngines.refresh();});
+ await openEngine(page,'calculator');const panel=page.locator('[data-workspace-engine="calculator"]');
+ const fields=await page.evaluate(()=>{const schema=UniversalData.profile(['Reference','Amount','Currency'],[['REFUND-1','-1.00','USD']]);return schema.fields.map(x=>x.name);});
+ await panel.locator('[data-field="amount"]').selectOption(fields.find(x=>x.includes('amount')));await panel.locator('[data-field="currency"]').selectOption(fields.find(x=>x.includes('currency')));
+ await page.locator('#calc-curr').fill('USD');await page.locator('#calc-op').selectOption('convert');await page.locator('#calc-target-currency').fill('KWD');await page.locator('#calc-fx-rate').fill('1.2345');await page.locator('#calc-fx-date').fill('2026-12-23');await page.locator('#calc-fx-source').fill('Manual bank quote');
+ await panel.locator('[data-role="run"]').click();
+ await expect(panel.locator('[data-role="results"]')).toContainText('-1.235');await expect(panel.locator('[data-role="results"]')).toContainText('KWD');
+ expect(await page.evaluate(()=>FILES_STATE.datasets.find(d=>d.id==='fx-kwd').tables[0].records.length)).toBe(1);
+});
