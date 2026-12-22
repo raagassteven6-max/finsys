@@ -30,7 +30,7 @@ const WorkbookProcessor = (() => {
     if(!/\.(xlsx|xls)$/i.test(file.name)) throw new Error('Select an .xlsx or .xls workbook.');
     if(file.size>25*1024*1024) throw new Error('Workbook exceeds the 25 MB browser processing limit.');
     const bytes=await file.arrayBuffer();
-    let book; try { book=XLSX.read(bytes,{type:'array',cellDates:false,cellFormula:true}); }
+    let book; try { book=XLSX.read(bytes,{type:'array',cellDates:false,cellFormula:true,cellNF:true,cellStyles:true}); }
     catch(e){throw new Error('Workbook could not be opened. It may be corrupt, encrypted, or unsupported.');}
     if(!book.SheetNames.length) throw new Error('Workbook contains no worksheets.');
     state.source=file;state.workbook=book;state.sheets=inspect(book);state.patches=[];
@@ -64,7 +64,7 @@ const WorkbookProcessor = (() => {
   function rows(sheetName){if(!state.workbook?.Sheets[sheetName])throw new Error('Worksheet not found.');const meta=state.sheets.find(s=>s.name===sheetName),matrix=XLSX.utils.sheet_to_json(state.workbook.Sheets[sheetName],{header:1,defval:'',raw:false});return{headers:meta.headers,rows:matrix.slice(meta.headerRow).filter(r=>r.some(v=>String(v??'').trim()!=='')),firstRow:meta.headerRow+1};}
   function snapshot(){return {sourceName:state.source?.name||null,sheets:state.sheets,issues:state.issues,patches:state.patches};}
   function persistable(){if(!state.workbook||!state.source)return null;return{sourceName:state.source.name,sourceType:state.source.type||'',bytes:XLSX.write(state.workbook,{bookType:'xlsx',type:'array',cellStyles:true}),patches:state.patches};}
-  function restore(saved){if(!saved?.bytes)return false;const bytes=saved.bytes instanceof ArrayBuffer?saved.bytes:saved.bytes.buffer.slice(saved.bytes.byteOffset,saved.bytes.byteOffset+saved.bytes.byteLength);const book=XLSX.read(bytes,{type:'array',cellDates:false,cellFormula:true});state.source=new File([bytes],saved.sourceName||'restored-workbook.xlsx',{type:saved.sourceType||'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});state.workbook=book;state.sheets=inspect(book);state.patches=Array.isArray(saved.patches)?saved.patches:[];validate(book);return true;}
+  function restore(saved){if(!saved?.bytes)return false;const bytes=saved.bytes instanceof ArrayBuffer?saved.bytes:saved.bytes.buffer.slice(saved.bytes.byteOffset,saved.bytes.byteOffset+saved.bytes.byteLength);const book=XLSX.read(bytes,{type:'array',cellDates:false,cellFormula:true,cellNF:true,cellStyles:true});state.source=new File([bytes],saved.sourceName||'restored-workbook.xlsx',{type:saved.sourceType||'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});state.workbook=book;state.sheets=inspect(book);state.patches=Array.isArray(saved.patches)?saved.patches:[];validate(book);return true;}
   return {load,inspect:()=>state.sheets,validate:()=>state.issues,rows,setCell,exportFile,download,snapshot,persistable,restore};
 })();
 
