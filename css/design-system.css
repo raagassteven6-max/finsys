@@ -1,0 +1,72 @@
+/* FinSys UI foundation — consistent, task-focused, accessible application styling.
+   Shared tokens and component rules across every workspace and engine page. */
+:root{
+  --fs-bg:#f5f7fb;--fs-surface:#fff;--fs-surface-soft:#f8fafc;--fs-border:#dce3ec;
+  --fs-text:#172338;--fs-muted:#5b687b;--fs-primary:#155eef;--fs-primary-dark:#1249bd;
+  --fs-success:#147d54;--fs-warning:#a65b12;--fs-danger:#b42318;--fs-radius:14px;
+  --fs-shadow:0 1px 2px rgba(16,24,40,.05),0 4px 14px rgba(16,24,40,.035);
+  --fs-focus:0 0 0 3px rgba(21,94,239,.18);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+html{background:var(--fs-bg);color:var(--fs-text);font-size:15px;line-height:1.5;text-rendering:optimizeLegibility}
+body{background:var(--fs-bg);color:var(--fs-text);font-family:inherit;letter-spacing:-.008em}
+h1,h2,h3,h4{letter-spacing:-.025em;line-height:1.2;text-wrap:balance}
+h1{font-weight:700!important}h2{font-weight:650!important}h3{font-weight:600!important}
+p{line-height:1.6}label{display:block;font-size:.875rem;font-weight:600;color:#344054;margin-bottom:.4rem}
+input,textarea,select,button{font:inherit}
+button{min-height:40px;transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s,transform .12s}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--fs-primary);outline-offset:2px;box-shadow:var(--fs-focus)}
+button:disabled{opacity:.55;cursor:not-allowed}
+.m3-input,input[type=text],input[type=number],input[type=date],input[type=search],textarea{
+ background:#fff!important;color:var(--fs-text)!important;border:1px solid #cbd5e1!important;border-radius:10px!important;
+ min-height:44px;padding:10px 12px!important;font-family:inherit!important;font-size:.925rem!important;box-shadow:none!important;
+}
+.m3-input:focus,input:focus,textarea:focus{border-color:var(--fs-primary)!important;box-shadow:var(--fs-focus)!important}
+input::placeholder,textarea::placeholder{color:#8491a5!important}
+input[type=file]{max-width:100%;font-size:.875rem}
+header{background:#fff!important;border-bottom:1px solid var(--fs-border);box-shadow:0 1px 3px rgba(16,24,40,.04)!important}
+header h1{font-size:1.2rem!important}
+main{padding-bottom:1.5rem}
+sl-tab-group::part(nav){background:#fff!important;border-bottom:1px solid var(--fs-border)!important;padding-inline:clamp(12px,3vw,32px)!important;gap:4px!important}
+sl-tab::part(base){font-family:inherit!important;font-weight:600!important;padding:14px 16px!important;border-radius:10px 10px 0 0!important}
+sl-tab[active]::part(base){background:#edf3ff!important;color:var(--fs-primary)!important;border-bottom:2px solid var(--fs-primary)!important}
+sl-tab-panel{background:transparent}
+sl-tab-panel>div{padding:clamp(16px,3vw,32px)!important;max-width:1500px;margin-inline:auto}
+sl-tab-panel .bg-m3-surface{background:var(--fs-surface)!important;border:1px solid var(--fs-border)!important;border-radius:var(--fs-radius)!important;box-shadow:var(--fs-shadow)!important}
+sl-tab-panel .bg-m3-surfaceContainerLow{background:var(--fs-surface-soft)!important;border:1px solid #e7edf4;border-radius:12px!important}
+sl-tab-panel .rounded-3xl,sl-tab-panel .rounded-2xl{border-radius:var(--fs-radius)!important}
+sl-tab-panel .border-m3-surfaceVariant{border-color:var(--fs-border)!important}
+sl-tab-panel .text-m3-onSurface{color:var(--fs-text)!important}
+sl-tab-panel .text-m3-onSurfaceVariant{color:var(--fs-muted)!important}
+sl-tab-panel h2{font-size:1.35rem!important}
+sl-tab-panel h3{font-size:1.05rem!important}
+sl-tab-panel .font-mono{font-family:"Roboto Mono",ui-monospace,SFMono-Regular,Consolas,monospace!important;letter-spacing:0}
+sl-tab-panel button[class*="bg-m3-primary"]{border-radius:10px!important;font-weight:600!important;box-shadow:none!important}
+sl-tab-panel button[class*="rounded-full"]{border-radius:10px!important}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:.9rem}
+th{background:#f3f6fa;color:#344054;font-weight:650;text-align:left;white-space:nowrap}
+th,td{padding:11px 14px;border-bottom:1px solid #e5eaf1}
+tr:hover td{background:#f8fbff}
+.m3-table-row{border-color:#e5eaf1!important}
+#engine-drawer{background:#fff!important;border-right:1px solid var(--fs-border);border-radius:0 18px 18px 0!important}
+#engine-drawer h2{font-size:1rem!important}
+.drawer-nav-item{border-radius:10px!important;min-height:46px}
+.drawer-nav-item.bg-m3-secondaryContainer{background:#edf3ff!important;color:var(--fs-primary)!important}
+#drawer-overlay{backdrop-filter:none!important;background:rgba(16,24,40,.42)!important}
+#upload-modal,#legal-modal{backdrop-filter:blur(3px);background:rgba(16,24,40,.48)!important}
+#upload-modal>div,#legal-modal>div{border:1px solid var(--fs-border);border-radius:18px!important;box-shadow:0 24px 70px rgba(16,24,40,.22)!important;max-height:min(90dvh,850px);overflow:auto}
+#upload-modal h3,#legal-modal h3{font-size:1.25rem!important}
+#upload-modal label[for=files-input]{display:inline-block;color:var(--fs-primary);cursor:pointer}
+#upload-modal .border-dashed{border-radius:14px!important}
+.app-footer{border-top:1px solid var(--fs-border);background:#fff}
+@media(max-width:640px){
+ header .max-w-screen-2xl{padding-inline:14px!important}
+ header .flex.items-center.space-x-4{gap:8px!important}
+ header h1{font-size:1.05rem!important}
+ sl-tab-group::part(nav){padding-inline:8px!important;overflow-x:auto}
+ sl-tab::part(base){padding:12px 10px!important;font-size:.8rem!important}
+ sl-tab-panel>div{padding:14px!important}
+ #engine-drawer{width:min(88vw,340px)!important}
+ th,td{padding:9px 10px;font-size:.82rem}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
