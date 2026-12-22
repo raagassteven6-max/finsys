@@ -28,7 +28,7 @@
   <!-- Project styles -->
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/files.css">
-  <link rel="stylesheet" href="css/footer.css">
+  <link rel="stylesheet" href="css/footer.css">\n  <link rel="stylesheet" href="css/design-system.css">
 </head>
 <body class="min-h-screen flex flex-col font-sans antialiased overflow-x-hidden text-m3-onSurface">
 
@@ -58,7 +58,7 @@
             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-m3-primary opacity-75"></span>
             <span class="relative inline-flex rounded-full h-3 w-3 bg-m3-primary"></span>
           </span>
-          <span>Engine Active</span>
+          <span>Local Processing</span>
         </div>
 
         <button onclick="openModal('upload-modal')" class="bg-m3-primary hover:bg-m3-primary/90 text-m3-onPrimary px-6 py-2.5 rounded-full font-medium text-sm transition-colors flex items-center gap-2 cursor-pointer shadow-m3-1 hover:shadow-m3-2">
@@ -114,12 +114,12 @@
 
       <button onclick="handleNavClick(this, 'resolver')" id="nav-resolver" class="w-full text-left px-4 py-3.5 rounded-full text-sm font-medium flex items-center gap-3 m3-transition cursor-pointer text-m3-onSurfaceVariant hover:bg-m3-onSurfaceVariant/10 drawer-nav-item">
         <svg class="w-5 h-5 flex-shrink-0 fill-current" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-        <span>Entity Resolver</span>
+        <span>Name & Entity Matching</span>
       </button>
 
       <button onclick="handleNavClick(this, 'duplicates')" id="nav-duplicates" class="w-full text-left px-4 py-3.5 rounded-full text-sm font-medium flex items-center gap-3 m3-transition cursor-pointer text-m3-onSurfaceVariant hover:bg-m3-onSurfaceVariant/10 drawer-nav-item">
         <svg class="w-5 h-5 flex-shrink-0 fill-current" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
-        <span>Duplicate Inspector</span>
+        <span>Duplicate Review</span>
       </button>
 
       <button onclick="handleNavClick(this, 'calculator')" id="nav-calculator" class="w-full text-left px-4 py-3.5 rounded-full text-sm font-medium flex items-center gap-3 m3-transition cursor-pointer text-m3-onSurfaceVariant hover:bg-m3-onSurfaceVariant/10 drawer-nav-item">
@@ -129,12 +129,12 @@
 
       <button onclick="handleNavClick(this, 'gapfinder')" id="nav-gapfinder" class="w-full text-left px-4 py-3.5 rounded-full text-sm font-medium flex items-center gap-3 m3-transition cursor-pointer text-m3-onSurfaceVariant hover:bg-m3-onSurfaceVariant/10 drawer-nav-item">
         <svg class="w-5 h-5 flex-shrink-0 fill-current" viewBox="0 0 24 24"><path d="M19.5 3.5L18 2l-1.5 1.5L15 2l-1.5 1.5L12 2l-1.5 1.5L9 2 7.5 3.5 6 2 4.5 3.5 3 2v20l1.5-1.5L6 22l1.5-1.5L9 22l1.5-1.5L12 22l1.5-1.5L15 22l1.5-1.5L18 22l1.5-1.5L21 22V2l-1.5 1.5zM19 19H5V5h14v14zM7 7h10v2H7V7zm0 4h10v2H7v-2zm0 4h7v2H7v-2z"/></svg>
-        <span>Discrepancy Solver</span>
+        <span>Difference Analysis</span>
       </button>
 
       <button onclick="handleNavClick(this, 'patcheditor')" id="nav-patcheditor" class="w-full text-left px-4 py-3.5 rounded-full text-sm font-medium flex items-center gap-3 m3-transition cursor-pointer text-m3-onSurfaceVariant hover:bg-m3-onSurfaceVariant/10 drawer-nav-item">
         <svg class="w-5 h-5 flex-shrink-0 fill-current" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
-        <span>Excel Patch Editor</span>
+        <span>Workbook Edit Queue</span>
       </button>
 
       <button onclick="handleNavClick(this, 'files')" id="nav-files" class="w-full text-left px-4 py-3.5 rounded-full text-sm font-medium flex items-center gap-3 m3-transition cursor-pointer text-m3-onSurfaceVariant hover:bg-m3-onSurfaceVariant/10 drawer-nav-item">
@@ -172,16 +172,16 @@
                 <div class="inline-block bg-m3-primary text-m3-onPrimary font-mono text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
                   System Active
                 </div>
-                <h2 class="text-3xl font-normal text-m3-onPrimaryContainer tracking-tight">Financial Command Center</h2>
+                <h2 class="text-3xl font-normal text-m3-onPrimaryContainer tracking-tight">Financial Workspace</h2>
                 <p class="text-m3-onPrimaryContainer/80 text-sm leading-relaxed max-w-xl">
-                  Reconcile invoices, detect duplicate ledger entries, resolve fuzzy party names, and solve discrepancy gaps utilizing exact integer math models.
+                  Import financial records, review and map their fields, then compare transactions, investigate duplicates, and analyse differences. Check all suggested results against your original records before making financial decisions.
                 </p>
               </div>
 
               <div class="flex flex-wrap items-center gap-3">
                 <button onclick="runAllQuickChecks()" class="bg-m3-primary hover:bg-m3-primary/90 text-m3-onPrimary px-6 py-3 rounded-full text-sm font-medium flex items-center gap-2 m3-transition shadow-m3-1 hover:shadow-m3-2 cursor-pointer">
                   <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/><path d="M19 4.2l-3.8 3.8-3.2-3.2-6 6 1.4 1.4 4.6-4.6 3.2 3.2 5.2-5.2z"/></svg>
-                  Run Health Diagnostic
+                  Run Data Checks
                 </button>
               </div>
             </div>
@@ -241,7 +241,7 @@
           <div class="bg-m3-surface rounded-3xl shadow-sm border border-m3-surfaceVariant overflow-hidden">
             <div class="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-m3-surfaceVariant bg-m3-surfaceContainerLowest">
               <div>
-                <h3 class="font-medium text-lg text-m3-onSurface">Ledger Reconciliation Batches</h3>
+                <h3 class="font-medium text-lg text-m3-onSurface">Reconcile Financial Records</h3>
                 <p class="text-sm text-m3-onSurfaceVariant mt-1">Live preview of synchronized bank ledgers</p>
               </div>
               <div>
@@ -250,7 +250,7 @@
             </div>
 
             <section class="mx-6 mb-6 p-5 rounded-2xl bg-m3-surfaceContainerLow space-y-3" aria-label="Workbook editor">
-              <h3 class="font-medium">Workbook inspection and safe edits</h3>
+              <h3 class="font-medium">Review workbook data and make controlled edits</h3>
               <p class="text-sm text-m3-onSurfaceVariant">Upload an XLSX workbook above. Review sheets and validation findings, stage a cell value, then export a separate corrected copy. The original upload is preserved.</p>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <input id="workbook-sheet" class="m3-input" placeholder="Worksheet name" aria-label="Worksheet name">
@@ -292,7 +292,7 @@
             
             <div class="mx-auto max-w-3xl text-center space-y-4">
               <h2 class="text-3xl font-medium tracking-tight text-balance md:text-4xl lg:text-5xl text-m3-onSurface">
-                Precision. Automation. Resolution.
+                Import. Review. Reconcile. Resolve.
               </h2>
               <p class="text-m3-onSurfaceVariant text-sm md:text-base leading-relaxed tracking-wide text-balance max-w-2xl mx-auto">
                 Discover the dedicated deterministic engines crafted to streamline financial reconciliation and permanently eliminate accounting headaches.
@@ -309,7 +309,7 @@
                   </div>
                 </div>
                 <svg class="text-m3-primary w-7 h-7 relative z-10" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
-                <h3 class="mt-8 text-base font-medium text-m3-onSurface relative z-10">Multi-Tier Matcher</h3>
+                <h3 class="mt-8 text-base font-medium text-m3-onSurface relative z-10">Record Matching</h3>
                 <p class="text-m3-onSurfaceVariant relative z-10 mt-2 text-xs font-light leading-relaxed">Automates the tedious line-by-line comparison of invoices to ledgers, matching exact pairs and flagging tolerances.</p>
               </div>
 
@@ -342,7 +342,7 @@
                   </div>
                 </div>
                 <svg class="text-m3-primary w-7 h-7 relative z-10" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
-                <h3 class="mt-8 text-base font-medium text-m3-onSurface relative z-10">Precision Calculator</h3>
+                <h3 class="mt-8 text-base font-medium text-m3-onSurface relative z-10">Financial Calculator</h3>
                 <p class="text-m3-onSurfaceVariant relative z-10 mt-2 text-xs font-light leading-relaxed">Built entirely on integer-cents architecture to guarantee zero floating-point rounding errors on aggregations.</p>
               </div>
 
@@ -364,14 +364,14 @@
                   </div>
                 </div>
                 <svg class="text-green-600 w-7 h-7 relative z-10" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"></path></svg>
-                <h3 class="mt-8 text-base font-medium text-m3-onSurface relative z-10">Safe Patch Editor</h3>
+                <h3 class="mt-8 text-base font-medium text-m3-onSurface relative z-10">Workbook Edit Queue</h3>
                 <p class="text-m3-onSurfaceVariant relative z-10 mt-2 text-xs font-light leading-relaxed">Fix transpose errors without corrupting the master file. Securely stage cell changes to a new patched workbook.</p>
               </div>
             </div>
 
             <!-- Blog Section -->
             <div class="max-w-3xl mx-auto space-y-6 pt-10 border-t border-m3-outline/20">
-              <h3 class="text-2xl font-medium text-m3-onSurface tracking-tight">The Architecture of Certainty</h3>
+              <h3 class="text-2xl font-medium text-m3-onSurface tracking-tight">Financial Data Tools</h3>
               <div class="space-y-4 text-m3-onSurfaceVariant leading-relaxed text-[15px]">
                 <p>Accounting and reconciliation shouldn't feel like a high-stakes treasure hunt. For years, financial analysts have battled with messy spreadsheets, spending countless hours ticking and tying ledger entries against vendor invoices. The pain points are universal: hunting down a $12.50 discrepancy caused by a missing receipt, dealing with fifty different variations of "Acme Corp" in the database, or the sheer terror of realizing a floating-point rounding error threw off the quarterly balance by a single penny.</p>
                 
@@ -392,20 +392,20 @@
                 <svg class="w-6 h-6 fill-m3-primary" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12C8 9.79 9.79 8 12 8V6L15 9L12 12V10C10.89 10 10 10.89 10 12H8Z" fill="currentColor"/><path d="M16 12C16 14.2 14.2 16 12 16V18L9 15L12 12V14C13.1 14 14 13.1 14 12H16Z" fill="currentColor"/></svg>
               </div>
               <div>
-                <h2 class="text-xl font-medium text-m3-onSurface">Multi-Tier Reconciliation Matcher</h2>
+                <h2 class="text-xl font-medium text-m3-onSurface">Match records across financial datasets</h2>
                 <p class="text-sm text-m3-onSurfaceVariant mt-1">Deterministic exact-key reconciliation with mapped amount, currency, and date checks plus configurable tolerance. Optional split, combined and many-to-many subset suggestions are review-only; they never consume or modify source records.</p>
               </div>
             </div>
 
             <div class="bg-m3-surfaceContainerLow rounded-2xl p-6 space-y-5">
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Tolerance ($)</label><input type="text" id="match-input-tol" value="0.00" class="m3-input w-full font-mono text-sm"></div>
+                <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Allowed difference ($)</label><input type="text" id="match-input-tol" value="0.00" class="m3-input w-full font-mono text-sm"></div>
                 <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Date Window (Days)</label><input type="number" id="match-input-window" value="7" class="m3-input w-full font-mono text-sm"></div>
                 
                 <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Client Filter</label><input type="text" id="match-input-filter" value="" placeholder="Optional party name..." class="m3-input w-full text-sm"></div>
               </div>
               <div class="flex items-center gap-3 pt-2">
-                <button onclick="runMatchEngine()" class="bg-m3-primary hover:bg-m3-primary/90 text-m3-onPrimary px-6 py-2.5 rounded-full text-sm font-medium flex items-center gap-2 m3-transition shadow-sm cursor-pointer">Execute Match Engine</button>
+                <button onclick="runMatchEngine()" class="bg-m3-primary hover:bg-m3-primary/90 text-m3-onPrimary px-6 py-2.5 rounded-full text-sm font-medium flex items-center gap-2 m3-transition shadow-sm cursor-pointer">Match Records</button>
               </div>
             </div>
             <div id="out-matcher-results" class="space-y-4"></div>
@@ -421,7 +421,7 @@
                 <svg class="w-6 h-6 fill-m3-tertiary" viewBox="0 0 24 24"><path d="M14 2H6C4.9 2 4 2.9 4 4V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V8L14 2Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="11" cy="13" r="3" fill="currentColor"/><path d="M13.5 15.5L16 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
               </div>
               <div>
-                <h2 class="text-xl font-medium text-m3-onSurface">Dynamic Entity Resolver</h2>
+                <h2 class="text-xl font-medium text-m3-onSurface">Find records with similar names or identifiers</h2>
                 <p class="text-sm text-m3-onSurfaceVariant mt-1">Rank exact and fuzzy entity candidates by normalized similarity. Review suggestions manually; no records are merged automatically.</p>
               </div>
             </div>
@@ -432,7 +432,7 @@
 
               </div>
               <div class="flex items-center gap-3 pt-2">
-                <button onclick="runEntityResolver()" class="bg-m3-primary hover:bg-m3-primary/90 text-m3-onPrimary px-6 py-2.5 rounded-full text-sm font-medium m3-transition shadow-sm cursor-pointer">Search Entities</button>
+                <button onclick="runEntityResolver()" class="bg-m3-primary hover:bg-m3-primary/90 text-m3-onPrimary px-6 py-2.5 rounded-full text-sm font-medium m3-transition shadow-sm cursor-pointer">Find Similar Records</button>
                 <button onclick="clearEntityResolverInputs()" class="bg-transparent border border-m3-outline hover:bg-m3-surfaceVariant/50 text-m3-onSurface px-6 py-2.5 rounded-full text-sm font-medium m3-transition cursor-pointer">Clear Form</button>
               </div>
             </div>
@@ -449,14 +449,14 @@
                 <svg class="w-6 h-6 fill-m3-error" viewBox="0 0 24 24"><path d="M16 1H4C2.9 1 2 1.9 2 3v14h2V3h12V1zm3 4H8C6.9 5 6 5.9 6 7v14C6 22.1 6.9 23 8 23h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
               </div>
               <div>
-                <h2 class="text-xl font-medium text-m3-onSurface">Exact & Near-Duplicate Inspector</h2>
+                <h2 class="text-xl font-medium text-m3-onSurface">Review exact and likely duplicate records</h2>
                 <p class="text-sm text-m3-onSurfaceVariant mt-1">Group exact duplicates and rank near-duplicate candidate pairs using selected normalized fields. Review suggestions manually; source records are never automatically merged or removed.</p>
               </div>
             </div>
 
             <div class="bg-m3-surfaceContainerLow rounded-2xl p-6 space-y-5">
               <p class="text-sm text-m3-onSurfaceVariant">Exact grouping plus near-duplicate candidate scoring. Candidate pairs are suggestions only; no records are merged or removed.</p>
-              <button onclick="runDuplicateScan()" class="bg-m3-primary hover:bg-m3-primary/90 text-m3-onPrimary px-6 py-2.5 rounded-full text-sm font-medium m3-transition shadow-sm cursor-pointer">Execute Duplicate Scan</button>
+              <button onclick="runDuplicateScan()" class="bg-m3-primary hover:bg-m3-primary/90 text-m3-onPrimary px-6 py-2.5 rounded-full text-sm font-medium m3-transition shadow-sm cursor-pointer">Review Duplicate Records</button>
             </div>
             <div id="out-dup-results" class="space-y-4"></div>
           </div>
@@ -471,17 +471,17 @@
                 <svg class="w-6 h-6 fill-m3-primary" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="9" y="6" width="6" height="3" fill="currentColor"/><circle cx="9" cy="13" r="1.5" fill="currentColor"/><circle cx="15" cy="13" r="1.5" fill="currentColor"/><circle cx="9" cy="17" r="1.5" fill="currentColor"/><circle cx="15" cy="17" r="1.5" fill="currentColor"/></svg>
               </div>
               <div>
-                <h2 class="text-xl font-medium text-m3-onSurface">Penny-Precision Calculator</h2>
+                <h2 class="text-xl font-medium text-m3-onSurface">Calculate totals, counts, averages and currency conversions</h2>
                 <p class="text-sm text-m3-onSurfaceVariant mt-1">Aggregations and user-supplied FX conversion over the selected imported table. Conversions are auditable and do not fetch live rates.</p>
               </div>
             </div>
             <div class="bg-m3-surfaceContainerLow rounded-2xl p-6 space-y-5">
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-                <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Operation</label><select id="calc-op" class="m3-input w-full font-mono text-sm bg-white cursor-pointer"><option value="sum" selected>sum — Total</option><option value="count">count — Record Count</option><option value="average">avg — Average</option><option value="convert">convert — FX conversion</option></select></div>
-                <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Group-By</label><input type="text" id="calc-group-field" value="client" class="m3-input w-full font-mono text-sm"></div>
-                <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Source Currency</label><input type="text" id="calc-curr" value="USD" class="m3-input w-full font-mono text-sm uppercase"></div>
+                <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Calculation</label><select id="calc-op" class="m3-input w-full font-mono text-sm bg-white cursor-pointer"><option value="sum" selected>sum — Total</option><option value="count">count — Record Count</option><option value="average">avg — Average</option><option value="convert">convert — FX conversion</option></select></div>
+                <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Group results by</label><input type="text" id="calc-group-field" value="client" class="m3-input w-full font-mono text-sm"></div>
+                <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">From currency</label><input type="text" id="calc-curr" value="USD" class="m3-input w-full font-mono text-sm uppercase"></div>
               </div>
-              <div id="calc-fx-settings" hidden class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 border rounded-xl p-4"><div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Target Currency</label><input type="text" id="calc-target-currency" placeholder="PHP" class="m3-input w-full font-mono text-sm uppercase"></div><div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Rate (target per 1 source)</label><input type="number" id="calc-fx-rate" min="0" step="any" placeholder="56.25" class="m3-input w-full font-mono text-sm"></div><div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Rate As Of</label><input type="date" id="calc-fx-date" class="m3-input w-full font-mono text-sm"></div><div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Rate Source</label><input type="text" id="calc-fx-source" placeholder="Bank / statement / manual" class="m3-input w-full font-mono text-sm"></div><p class="sm:col-span-2 lg:col-span-4 text-xs text-m3-onSurfaceVariant">Uses a user-supplied rate and date. No live market rate is fetched. Conversion is rounded using the target currency's minor-unit precision.</p></div><button onclick="runCalculatorEngine()" class="bg-m3-primary hover:bg-m3-primary/90 text-m3-onPrimary px-6 py-2.5 rounded-full text-sm font-medium m3-transition shadow-sm cursor-pointer">Calculate Metrics</button>
+              <div id="calc-fx-settings" hidden class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 border rounded-xl p-4"><div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Target Currency</label><input type="text" id="calc-target-currency" placeholder="PHP" class="m3-input w-full font-mono text-sm uppercase"></div><div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Rate (target per 1 source)</label><input type="number" id="calc-fx-rate" min="0" step="any" placeholder="56.25" class="m3-input w-full font-mono text-sm"></div><div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Rate As Of</label><input type="date" id="calc-fx-date" class="m3-input w-full font-mono text-sm"></div><div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Rate Source</label><input type="text" id="calc-fx-source" placeholder="Bank / statement / manual" class="m3-input w-full font-mono text-sm"></div><p class="sm:col-span-2 lg:col-span-4 text-xs text-m3-onSurfaceVariant">Uses a user-supplied rate and date. No live market rate is fetched. Conversion is rounded using the target currency's minor-unit precision.</p></div><button onclick="runCalculatorEngine()" class="bg-m3-primary hover:bg-m3-primary/90 text-m3-onPrimary px-6 py-2.5 rounded-full text-sm font-medium m3-transition shadow-sm cursor-pointer">Calculate Results</button>
             </div>
             <div id="out-calc-results" class="space-y-4"></div>
           </div>
@@ -496,7 +496,7 @@
                 <svg class="w-6 h-6 fill-yellow-700" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 7L10 10M17 7L14 10M7 17L10 14M17 17L14 14" stroke="currentColor" stroke-width="2"/></svg>
               </div>
               <div>
-                <h2 class="text-xl font-medium text-m3-onSurface">Discrepancy Subset Solver</h2>
+                <h2 class="text-xl font-medium text-m3-onSurface">Find transactions that may explain a difference</h2>
                 <p class="text-sm text-m3-onSurfaceVariant mt-1">Find subset sums of transactions matching unexplained gaps.</p>
               </div>
             </div>
@@ -512,12 +512,12 @@
 
             <div class="bg-m3-surfaceContainerLow rounded-2xl p-6 space-y-5">
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Target Gap</label><input type="text" id="gap-target" value="1,250.00" class="m3-input w-full font-mono text-sm"></div>
-                <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Tolerance</label><input type="text" id="gap-tol" value="0.00" class="m3-input w-full font-mono text-sm"></div><div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Target Currency (optional)</label><input type="text" id="gap-currency" placeholder="USD" class="m3-input w-full font-mono text-sm"></div>
+                <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Difference to explain</label><input type="text" id="gap-target" value="1,250.00" class="m3-input w-full font-mono text-sm"></div>
+                <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Tolerance</label><input type="text" id="gap-tol" value="0.00" class="m3-input w-full font-mono text-sm"></div><div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Currency (optional)</label><input type="text" id="gap-currency" placeholder="USD" class="m3-input w-full font-mono text-sm"></div>
                 <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Max Items</label><input type="number" id="gap-maxk" value="4" class="m3-input w-full font-mono text-sm"></div>
                 <div><label class="block text-sm font-medium text-m3-onSurfaceVariant mb-1.5">Max Sols</label><input type="number" id="gap-maxsols" value="10" class="m3-input w-full font-mono text-sm"></div>
               </div>
-              <button onclick="runGapFinderEngine()" class="bg-m3-primary hover:bg-m3-primary/90 text-m3-onPrimary px-6 py-2.5 rounded-full text-sm font-medium m3-transition shadow-sm cursor-pointer">Run Solver</button>
+              <button onclick="runGapFinderEngine()" class="bg-m3-primary hover:bg-m3-primary/90 text-m3-onPrimary px-6 py-2.5 rounded-full text-sm font-medium m3-transition shadow-sm cursor-pointer">Find Possible Explanations</button>
             </div>
             <div id="out-gap-results" class="space-y-4"></div>
           </div>
@@ -532,7 +532,7 @@
                 <svg class="w-6 h-6 fill-green-700" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
               </div>
               <div>
-                <h2 class="text-xl font-medium text-m3-onSurface">Safe Excel Patch Queue</h2>
+                <h2 class="text-xl font-medium text-m3-onSurface">Review queued workbook edits before exporting</h2>
                 <p class="text-sm text-m3-onSurfaceVariant mt-1">Stage and preview structural cell writes.</p>
               </div>
             </div>
@@ -667,7 +667,7 @@
   
   <script src="js/state.js"></script>
   <script src="js/storage.js"></script>
-  <script src="js/ui.js"></script>
+  <script src="js/ui.js"></script>\n  <script src="js/custom-select.js"></script>
   <script src="js/engines.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
