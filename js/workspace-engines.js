@@ -172,7 +172,18 @@ function initPanel(id){
    }
   }
  }
- root.dataset.results=JSON.stringify(result);root.querySelector('[data-role=status]').textContent=summary+(result.length?' · '+result.length+' result rows':'');root.querySelector('[data-role=results]').innerHTML=result.length?'<table class="w-full text-xs border-collapse"><thead><tr>'+Object.keys(result[0]).map(k=>'<th class="text-left p-2 border">'+esc(k)+'</th>').join('')+'</tr></thead><tbody>'+result.map(row=>'<tr>'+Object.values(row).map(v=>'<td class="p-2 border">'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>':(summary||'No results.');};
+ root.dataset.results=JSON.stringify(result);root.querySelector('[data-role=status]').textContent=summary+(result.length?' · '+result.length+' result rows':'');root.querySelector('[data-role=results]').innerHTML=result.length?'<table class="w-full text-xs border-collapse"><thead><tr>'+Object.keys(result[0]).map(k=>'<th class="text-left p-2 border">'+esc(k)+'</th>').join('')+'</tr></thead><tbody>'+result.map(row=>'<tr>'+Object.values(row).map(v=>'<td class="p-2 border">'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>':(summary||'No results.');
+ if(window.FILES_STATE&&entry?.dataset&&t){
+  const runId='run-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);
+  const mappings=Object.fromEntries([...root.querySelectorAll('[data-field]')].map(el=>[el.dataset.field,el.value||null]));
+  const auditResults=result.slice(0,500).map(row=>({...row}));
+  recordHistory('engine_run',id+' run on '+(entry.dataset.name||'workspace')+' / '+t.name+': '+(summary||'Completed'),{
+   runId,engine:id,datasetId:entry.dataset.id,tableId:t.id,tableName:t.name,
+   resultCount:result.length,results:auditResults,resultsTruncated:result.length>500,
+   summary,mappings,recordCount:(t.records||[]).length
+  });
+  if(typeof window.persistClientState==='function')window.persistClientState();
+ }};
  root._runWorkspaceEngine=run;
  if(!root.dataset.bound){if(id==='calculator'){const op=$('calc-op'),fx=$('calc-fx-settings'),toggleFx=()=>{if(fx)fx.hidden=op?.value!=='convert';};op?.addEventListener('change',toggleFx);toggleFx();}tableSel.addEventListener('change',render);second.addEventListener('change',render);root.querySelector('[data-role=run]').addEventListener('click',run);root.querySelector('[data-role=export]').addEventListener('click',()=>{const rows=JSON.parse(root.dataset.results||'[]');if(!rows.length){root.querySelector('[data-role=status]').textContent='Nothing to export: run an engine with results first.';return;}const keys=Object.keys(rows[0]),csv=[keys.join(','),...rows.map(r=>keys.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n'),blob=new Blob([csv],{type:'text/csv'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='finsys-'+id+'-results.csv';a.click();URL.revokeObjectURL(url);});root.dataset.bound='true';}render();
 }
