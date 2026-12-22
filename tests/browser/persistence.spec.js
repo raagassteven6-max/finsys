@@ -32,7 +32,7 @@ test('version 1 browser data upgrades to version 2 without deleting existing rec
  expect(migrated.version).toBe(2);
  expect(migrated.historyStore).toBe(true);
  expect(migrated.file.name).toBe('legacy.csv');
- expect(migrated.file.file).toBeInstanceOf(File);
+ expect(migrated.fileIsFile).toBe(true);
  expect(migrated.dataset.name).toBe('Legacy workspace');
  expect(migrated.profile.Reference).toBe('reference_id');
 });
