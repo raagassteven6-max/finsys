@@ -7,8 +7,10 @@ function triggerDownload(blob,name){const u=URL.createObjectURL(blob),a=document
 function datasetUi(){
  let b=document.getElementById('dataset-workspace');
  if(!b){b=document.createElement('section');b.id='dataset-workspace';b.className='m-4 p-5 rounded-2xl border border-m3-outline space-y-3';document.getElementById('files-table-body').closest('.bg-m3-surface').parentElement.parentElement.appendChild(b);}
+ const previousStatus=document.getElementById('finsys-storage-status'),storageMessage=previousStatus?.textContent||'',storageClass=previousStatus?.className||'text-xs mt-2';
  b.innerHTML='<h3>Universal data workspace</h3><p>Industry-neutral workspace for financial datasets, custom tables and linked records. Original source values and import provenance are preserved. Data is saved locally in this browser. It remains on this device until you delete it or clear site data.</p><select id="dataset-select" class="m3-input"><option value="sample">Sample data (empty)</option>'+FILES_STATE.datasets.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.count+' records · '+(d.tables?.length||0)+' tables</option>').join('')+'</select><span id="dataset-status" role="status"></span><div id="dataset-engine-compatibility" class="text-xs"></div>';
  const sel=b.querySelector('select');sel.value=FILES_STATE.activeDatasetId;sel.addEventListener('change',()=>activateDataset(sel.value));
+ if(storageMessage){const status=document.createElement('p');status.id='finsys-storage-status';status.setAttribute('role','status');status.className=storageClass;status.textContent=storageMessage;b.appendChild(status);}
 }
 function refreshSharedEngines(){
  const jobs=[['Dashboard',renderOverviewTable],['Matcher',runMatchEngine],['Entity resolver',runEntityResolver],['Duplicate inspector',runDuplicateScan],['Calculator',runCalculatorEngine],['Discrepancy solver',runGapFinderEngine]];
