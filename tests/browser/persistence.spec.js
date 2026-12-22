@@ -27,11 +27,11 @@ test('version 1 browser data upgrades to version 2 without deleting existing rec
  const migrated=await page.evaluate(async()=>{
   const db=await FinSysStorage.open();
   const stores=[...db.objectStoreNames];
-  return{version:db.version,historyStore:stores.includes('history'),file:FILES_STATE.items.find(x=>x.id==='legacy-file'),dataset:FILES_STATE.datasets.find(x=>x.id==='legacy-dataset'),profile:FILES_STATE.mappingProfiles['legacy-signature']};
+  return{version:db.version,historyStore:stores.includes('history'),fileName:FILES_STATE.items.find(x=>x.id==='legacy-file')?.name,fileIsFile:FILES_STATE.items.find(x=>x.id==='legacy-file')?.file instanceof File,dataset:FILES_STATE.datasets.find(x=>x.id==='legacy-dataset'),profile:FILES_STATE.mappingProfiles['legacy-signature']};
  });
  expect(migrated.version).toBe(2);
  expect(migrated.historyStore).toBe(true);
- expect(migrated.file.name).toBe('legacy.csv');
+ expect(migrated.fileName).toBe('legacy.csv');
  expect(migrated.fileIsFile).toBe(true);
  expect(migrated.dataset.name).toBe('Legacy workspace');
  expect(migrated.profile.Reference).toBe('reference_id');
