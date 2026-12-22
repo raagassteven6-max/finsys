@@ -219,3 +219,24 @@ test('original duplicate, resolver and discrepancy buttons use their mapped work
  expect(raw[0].Amount).toBe('10.00');
  expect(raw[0].source).toBeUndefined();
 });
+
+test('entity resolver ranks fuzzy identity candidates without merging source records',async({page})=>{
+ await page.goto('/');await page.evaluate(()=>window.FinSysReady);
+ await page.evaluate(()=>{
+  const headers=['Vendor Name'],rows=[['Acme Incorporated'],['Acme Logistics'],['Beta Holdings']],schema=UniversalData.profile(headers,rows),records=UniversalData.mapRows(headers,rows,schema,{fileName:'entities.csv'}).accepted;
+  FILES_STATE.datasets.push({id:'fuzzy-entities',name:'Fuzzy entities',tables:[{id:'entities',name:'Entities',schema,records,rowCount:records.length}],sources:[],count:records.length});
+  FinSysWorkspaceEngines.refresh();
+ });
+ await openEngine(page,'resolver');
+ const panel=page.locator('[data-workspace-engine="resolver"]');
+ await panel.locator('[data-role="table"]').selectOption('0');
+ await panel.locator('[data-field="entity field"]').selectOption('vendor_name');
+ await page.locator('#resolver-q').fill('Acme Incorporatd');
+ await panel.locator('[data-resolver-threshold]').fill('0.70');
+ await panel.locator('[data-role="run"]').click();
+ await expect(panel.locator('[data-role="results"]')).toContainText('Acme Incorporated');
+ await expect(panel.locator('[data-role="results"]')).toContainText('Fuzzy candidate');
+ await expect(panel.locator('[data-role="status"]')).toContainText(/no source records were changed or merged/i);
+ const count=await page.evaluate(()=>FILES_STATE.datasets.find(d=>d.id==='fuzzy-entities').tables[0].records.length);
+ expect(count).toBe(3);
+});
