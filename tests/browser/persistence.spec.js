@@ -19,3 +19,20 @@ test('staged workbook edits survive reload and remain exportable',async({page})=
  const restored=await page.evaluate(async()=>{const rows=WorkbookProcessor.rows('Payments'),exported=WorkbookProcessor.exportFile(),parsed=XLSX.read(await exported.arrayBuffer(),{type:'array'});return{source:WorkbookProcessor.snapshot().sourceName,patches:WorkbookProcessor.snapshot().patches.length,value:parsed.Sheets.Payments.B2.v,rows:rows.rows.length};});
  expect(restored.source).toBe('persistent-workbook.xlsx');expect(restored.patches).toBe(1);expect(String(restored.value)).toBe('42.50');expect(restored.rows).toBe(1);
 });
+test('version 1 browser data upgrades to version 2 without deleting existing records',async({page})=>{
+ await page.goto('/tests/fixtures/indexeddb-v1-seed.html');
+ await page.evaluate(()=>window.seedReady);
+ await page.goto('/');
+ await page.evaluate(()=>window.FinSysReady);
+ const migrated=await page.evaluate(async()=>{
+  const db=await FinSysStorage.open();
+  const stores=[...db.objectStoreNames];
+  return{version:db.version,historyStore:stores.includes('history'),file:FILES_STATE.items.find(x=>x.id==='legacy-file'),dataset:FILES_STATE.datasets.find(x=>x.id==='legacy-dataset'),profile:FILES_STATE.mappingProfiles['legacy-signature']};
+ });
+ expect(migrated.version).toBe(2);
+ expect(migrated.historyStore).toBe(true);
+ expect(migrated.file.name).toBe('legacy.csv');
+ expect(migrated.file.file).toBeInstanceOf(File);
+ expect(migrated.dataset.name).toBe('Legacy workspace');
+ expect(migrated.profile.Reference).toBe('reference_id');
+});

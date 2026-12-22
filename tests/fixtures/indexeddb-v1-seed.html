@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>IndexedDB v1 migration fixture</title></head>
+<body>
+<script>
+window.seedReady=new Promise((resolve,reject)=>{
+ const request=indexedDB.open('finsys-client-data',1);
+ request.onupgradeneeded=()=>{
+  const db=request.result;
+  db.createObjectStore('files',{keyPath:'id'});
+  db.createObjectStore('datasets',{keyPath:'id'});
+  db.createObjectStore('profiles',{keyPath:'id'});
+  db.createObjectStore('meta',{keyPath:'key'});
+ };
+ request.onerror=()=>reject(request.error);
+ request.onsuccess=()=>{
+  const db=request.result,tx=db.transaction(['files','datasets','profiles','meta'],'readwrite');
+  tx.objectStore('files').put({id:'legacy-file',name:'legacy.csv',size:'0.1 KB',uploadedAt:'12/20/2026',updatedAt:'12/20/2026',uploadedBy:'Legacy browser',file:new File(['Reference,Amount\nLEGACY,15.00'],'legacy.csv',{type:'text/csv'})});
+  tx.objectStore('datasets').put({id:'legacy-dataset',name:'Legacy workspace',type:'shared',rows:[],ledger:[],invoices:[],tables:[],sources:[],rejected:[],count:0});
+  tx.objectStore('profiles').put({id:'legacy-signature',mapping:{Reference:'reference_id'}});
+  tx.objectStore('meta').put({key:'state',schemaVersion:1,activeDatasetId:'legacy-dataset',nextId:8,savedAt:'2026-12-20T00:00:00.000Z',patchQueue:[]});
+  tx.oncomplete=()=>{db.close();resolve(true);};
+  tx.onerror=()=>reject(tx.error);
+ };
+});
+</script>
+</body></html>

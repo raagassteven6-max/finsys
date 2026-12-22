@@ -27,7 +27,7 @@ Records retain original raw_values and source provenance: filename, file size, S
 
 Industry suggestions include accounting, banking, property management, payroll, retail/inventory and custom. These are starting profiles, not an exhaustive industry allowlist. Users can override the profile and any field mapping.
 
-Mapping profiles are currently session-local and keyed by normalized source headers. They are not persisted across browser refreshes.
+Mapping profiles are stored in browser IndexedDB and keyed by normalized source headers. They survive page refreshes and browser restarts on the same browser profile and origin.
 
 Engines declare semantic field requirements. FinSys can report missing or incompatible concepts and project records into semantic values through the universal adapter. Existing invoice and ledger engines continue to consume their legacy collections. Generic table compatibility does not mean every legacy engine can execute against every table; an engine must explicitly support the required concepts and business rules.
 
@@ -51,8 +51,8 @@ The pre-existing invoice/ledger engine paths remain available. The new adapters 
 
 ## Current operational limits
 
-- Imported files, datasets, workspaces, mapping profiles, active workspace selection, patch queue and staged workbook state are stored locally in IndexedDB on the current browser/device; there is no cloud sync or cross-device account storage.
-- Browser storage can be removed by clearing site data, using private browsing, or browser storage eviction. Export important work for backup. Quota and storage-permission failures are reported in the UI; a failed save must not be mistaken for a durable save.
+- Imported files, datasets, workspaces, mapping profiles, active workspace selection, patch queue, staged workbook state and the latest 500 activity events are stored locally in IndexedDB on the current browser/device; there is no cloud sync or cross-device account storage.
+- Browser storage can be removed by clearing site data, using private browsing, or browser storage eviction. Export important work for backup. Quota and storage-permission failures are reported in the UI; a failed save must not be mistaken for a durable save. The IndexedDB version 1 → 2 upgrade adds the activity-history store without deleting existing user records.
 - PDF and image-based table extraction is not implemented.
 - Nested JSON values are preserved as structured values, but advanced nested analytics require an engine designed for them.
 - Industry classification and semantic mapping are deterministic suggestions, not proof of business meaning.
