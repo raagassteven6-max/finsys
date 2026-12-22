@@ -90,8 +90,48 @@ function collectXMLSheets(text){
  if(!out.length){const row=xmlValue(doc.documentElement);const sheet=objectRowsSheet(doc.documentElement.tagName,[row]);if(sheet)out.push(sheet);}
  return out;
 }
+const PDFJS_WORKER='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+function pdfLines(items){
+ const groups=[];
+ for(const item of items||[]){const text=String(item.str||'').trim();if(!text)continue;const y=Number(item.transform?.[5]||0);let group=groups.find(x=>Math.abs(x.y-y)<2.5);if(!group){group={y,items:[]};groups.push(group);}group.items.push({x:Number(item.transform?.[4]||0),width:Number(item.width||0),text});}
+ return groups.sort((a,b)=>b.y-a.y).map(group=>{const sorted=group.items.sort((a,b)=>a.x-b.x);let cells=[],current='',right=null;for(const item of sorted){const gap=right===null?0:item.x-right;if(current&&gap>22){cells.push(current.trim());current=item.text;}else current+=(current?' ':'')+item.text;right=item.x+item.width;}if(current.trim())cells.push(current.trim());return{text:cells.join(' '),cells,y:group.y};}).filter(x=>x.text);
+}
+async function loadTesseract(){
+ if(window.Tesseract?.createWorker)return;
+ if(window.__finsysTesseractLoad)return window.__finsysTesseractLoad;
+ window.__finsysTesseractLoad=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';script.async=true;script.onload=resolve;script.onerror=()=>reject(new Error('Could not load the browser OCR engine. Check your connection and retry the PDF import.'));document.head.appendChild(script);});
+ return window.__finsysTesseractLoad;
+}
+async function extractPdfSheets(file){
+ if(!window.pdfjsLib)throw new Error('PDF text extraction engine did not load. Refresh FinSys and retry.');
+ pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_WORKER;
+ const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+ const textRows=[],tableSheets=[],imagePages=[];let worker=null;
+ try{
+  for(let n=1;n<=pdf.numPages;n++){
+   const page=await pdf.getPage(n),content=await page.getTextContent(),lines=pdfLines(content.items);
+   if(!lines.length){imagePages.push({page,number:n});continue;}
+   lines.forEach((line,i)=>textRows.push([n,i+1,line.text]));
+   const tabular=lines.filter(x=>x.cells.length>=2);
+   if(tabular.length>=3){const width=Math.max(...tabular.map(x=>x.cells.length)),headers=Array.from({length:width},(_,i)=>tabular[0].cells[i]||'Column '+(i+1));const rows=tabular.slice(1).map(x=>Array.from({length:width},(_,i)=>x.cells[i]||''));if(rows.length)tableSheets.push({name:'Page '+n+' table',headers,rows,firstRow:1});}
+  }
+  if(imagePages.length){
+   await loadTesseract();worker=await window.Tesseract.createWorker('eng');
+   for(const item of imagePages){
+    const viewport=item.page.getViewport({scale:2}),canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);const context=canvas.getContext('2d');if(!context)throw new Error('Could not create a canvas for OCR on PDF page '+item.number+'.');
+    const msg=document.getElementById('upload-status-msg');if(msg){msg.classList.remove('hidden');msg.textContent='Running local OCR on scanned PDF page '+item.number+' of '+pdf.numPages+'…';}
+    await item.page.render({canvasContext:context,viewport}).promise;
+    const result=await worker.recognize(canvas),lines=String(result.data?.text||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    lines.forEach((line,i)=>textRows.push([item.number,i+1,line]));canvas.width=0;canvas.height=0;
+   }
+  }
+ }finally{if(worker)await worker.terminate();await pdf.destroy();}
+ if(!textRows.length)throw new Error('No readable text was found in this PDF, including OCR output.');
+ const sheets=[{name:'PDF text',headers:['Page','Line','Text'],rows:textRows,firstRow:1},...tableSheets];
+ return sheets;
+}
 async function prepareImport(f){
- window.lastImportStage='prepare-start';const k=ext(f.name);if(!['csv','tsv','txt','xlsx','xls','json','jsonl','xml'].includes(k))return;if(f.size>25*1024*1024)throw Error('Import exceeds 25 MB.');
+ window.lastImportStage='prepare-start';const k=ext(f.name);if(!['csv','tsv','txt','xlsx','xls','json','jsonl','xml','pdf'].includes(k))return;if(f.size>25*1024*1024)throw Error('Import exceeds 25 MB.');
  let sheets=[];
  if(['csv','tsv','txt'].includes(k)){window.lastImportStage='reading-delimited';const text=await f.text(),delimiter=k==='tsv'?'\t':undefined;sheets=[{name:k.toUpperCase(),...UniversalData.parseDelimited(text,delimiter),firstRow:2}];}
  else if(k==='json'||k==='jsonl'){
@@ -101,9 +141,10 @@ async function prepareImport(f){
   sheets=collectJSONSheets(data);if(!sheets.length)throw Error('JSON must contain one or more arrays of record objects.');
  }
  else if(k==='xml'){sheets=collectXMLSheets(await f.text());if(!sheets.length)throw Error('XML contains no record table.');}
+ else if(k==='pdf'){window.lastImportStage='pdf-text-extraction';sheets=await extractPdfSheets(f);}
  else{const loaded=await WorkbookProcessor.load(f);sheets=loaded.sheets.map(s=>{if(s.duplicateHeaders.length)throw Error('Duplicate headers in worksheet '+s.name+'.');return{name:s.name,...WorkbookProcessor.rows(s.name)};});}
  window.lastImportStage='hashing';const digest=await FinanceImport.hash(f);window.lastImportStage='hashed';
- const autoType=/invoice|bill|ap\\b/i.test(f.name)?'invoice':/\\bledger\\b/i.test(f.name)?'ledger':'generic';
+ const autoType=k==='pdf'?'generic':/invoice|bill|ap\\b/i.test(f.name)?'invoice':/\\bledger\\b/i.test(f.name)?'ledger':'generic';
  FILES_STATE.pending={file:f,hash:digest,sheets,sheetIndex:0,mapping:null,type:autoType};document.getElementById('import-type').value=autoType;window.lastImportStage='rendering';renderImportPreview();window.lastImportStage='rendered';
 }
 function renderGenericPreview(p,s,b){
@@ -167,7 +208,7 @@ async function addFiles(list){
  window.lastImportStage='add-start';datasetUi();importUi();
  for(const f of list){
   FILES_STATE.items.unshift({id:'f'+FILES_STATE.nextId++,name:f.name,size:formatBytes(f.size),uploadedAt:formatDate(new Date()),updatedAt:formatDate(new Date()),uploadedBy:FILES_USER,file:f});recordHistory('file_added','Added file '+f.name,{size:f.size});await persistClientState();
-  try{if(['csv','tsv','txt','xlsx','xls','json','jsonl','xml'].includes(ext(f.name))){await prepareImport(f);window.lastImportStage='prepared';}else if(ext(f.name)==='pdf')SYSTEM_STATE.importErrors.push(f.name+': retained only; PDF table extraction is not yet enabled.');}
+  try{if(['csv','tsv','txt','xlsx','xls','json','jsonl','xml','pdf'].includes(ext(f.name))){await prepareImport(f);window.lastImportStage='prepared';}}
   catch(e){SYSTEM_STATE.importErrors.push(f.name+': '+e.message);const m=document.getElementById('upload-status-msg');m.classList.remove('hidden');m.textContent='Import preparation failed: '+e.message;const result=document.getElementById('import-result');if(result)result.textContent='Could not prepare '+f.name+': '+e.message;}
  }
  renderFilesTable();datasetUi();await persistClientState();window.lastImportStage='complete';
