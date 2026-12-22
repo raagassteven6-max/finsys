@@ -309,3 +309,18 @@ test('reconciliation suggests many-to-many subset matches without consuming or c
  await expect(panel.locator('[data-role="results"]')).toContainText('L1 + L2');await expect(panel.locator('[data-role="results"]')).toContainText('R1 + R2');
  const counts=await page.evaluate(()=>FILES_STATE.datasets.find(d=>d.id==='many-to-many-reconcile').tables.map(t=>t.records.length));expect(counts).toEqual([2,2]);
 });
+
+test('discrepancy solver finds signed amount subsets with currency scale and source provenance',async({page})=>{
+ await page.goto('/');await page.evaluate(()=>window.FinSysReady);
+ await page.evaluate(()=>{const headers=['Reference','Amount','Currency'],rows=[['TX-1','150.00','USD'],['TX-2','-50.00','USD'],['TX-3','25.00','USD']],schema=UniversalData.profile(headers,rows),records=UniversalData.mapRows(headers,rows,schema,{fileName:'signed-ledger.csv'}).accepted;FILES_STATE.datasets.push({id:'signed-gap',name:'Signed gap',tables:[{id:'signed-ledger',name:'Signed ledger',schema,records,rowCount:records.length}],sources:[],count:records.length});FinSysWorkspaceEngines.refresh();});
+ await openEngine(page,'gapfinder');const panel=page.locator('[data-workspace-engine="gapfinder"]');
+ const fields=await page.evaluate(()=>{const schema=UniversalData.profile(['Reference','Amount','Currency'],[['TX-1','150.00','USD']]);return schema.fields.map(x=>x.name);});
+ await panel.locator('[data-field="amount"]').selectOption(fields.find(x=>x.includes('amount')));
+ await panel.locator('[data-field="currency"]').selectOption(fields.find(x=>x.includes('currency')));
+ await page.locator('#gap-target').fill('100.00');await page.locator('#gap-tol').fill('0');await page.locator('#gap-currency').fill('USD');await page.locator('#gap-maxk').fill('2');await page.locator('#gap-maxsols').fill('10');
+ await panel.locator('[data-role="run"]').click();
+ await expect(panel.locator('[data-role="results"]')).toContainText('150.00 + -50.00');
+ await expect(panel.locator('[data-role="results"]')).toContainText('100.00');
+ await expect(panel.locator('[data-role="results"]')).toContainText('signed-ledger.csv');
+ expect(await page.evaluate(()=>FILES_STATE.datasets.find(d=>d.id==='signed-gap').tables[0].records.length)).toBe(3);
+});
