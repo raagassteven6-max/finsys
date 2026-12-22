@@ -8,7 +8,7 @@ const WorkbookProcessor = (() => {
       const headerIndex=rows.findIndex(r=>r.some(v=>clean(v)!==''));
       const headers=(rows[headerIndex]||[]).map((v,i)=>clean(v)||'Column '+(i+1));
       const duplicates=headers.filter((h,i)=>headers.indexOf(h)!==i);
-      return {name,range:sheet['!ref']||'A1',headerRow:headerIndex+1,headers,rowCount:Math.max(0,rows.length-headerIndex-1),duplicateHeaders:[...new Set(duplicates)]};
+      const meta=workbook.Workbook?.Sheets?.find(x=>x.name===name)||{};const formulaCount=Object.keys(sheet).filter(ref=>!ref.startsWith('!')&&sheet[ref]?.f).length;return {name,range:sheet['!ref']||'A1',headerRow:headerIndex+1,headers,rowCount:Math.max(0,rows.length-headerIndex-1),duplicateHeaders:[...new Set(duplicates)],hidden:Number(meta.Hidden)||0,formulaCount,mergedRanges:sheet['!merges']?.length||0};
     });
   }
   function validate(workbook) {
@@ -40,12 +40,18 @@ const WorkbookProcessor = (() => {
     if(!state.workbook) throw new Error('Load a workbook first.');
     if(!state.workbook.Sheets[sheetName]) throw new Error('Worksheet not found: '+sheetName);
     if(!/^[A-Z]{1,3}[1-9][0-9]*$/i.test(cellRef)) throw new Error('Use a valid cell reference such as B4.');
-    const sheet=state.workbook.Sheets[sheetName], ref=cellRef.toUpperCase(), old=sheet[ref]?.v ?? '';
+    const sheet=state.workbook.Sheets[sheetName], ref=cellRef.toUpperCase(), previous=sheet[ref]||{},old=previous.v??'',text=String(value??'');
+    if(previous.F)throw new Error('This cell belongs to an array formula range. Edit the complete formula range in Excel instead.');
+    let typed;
+    if(previous.t==='n'||(previous.t==null&&typeof previous.v==='number')){const raw=text.trim().replace(/,/g,'');if(raw==='')typed={t:'s',v:''};else{const number=Number(raw);if(!Number.isFinite(number))throw new Error('This cell is numeric. Enter a valid number.');typed={t:'n',v:number};}}
+    else if(previous.t==='b'){if(!/^(true|false)$/i.test(text.trim()))throw new Error('This cell is boolean. Enter true or false.');typed={t:'b',v:text.trim().toLowerCase()==='true'};}
+    else if(previous.t==='d'){const date=new Date(text);if(!Number.isFinite(date.getTime()))throw new Error('This cell is a date. Enter a valid date.');typed={t:'d',v:date};}
+    else typed={t:'s',v:text};
     const address=XLSX.utils.decode_cell(ref);
     if(address.r>1048575||address.c>16383) throw new Error('Cell reference exceeds Excel worksheet limits.');
     if(!sheet['!ref']) sheet['!ref']=ref; else {const range=XLSX.utils.decode_range(sheet['!ref']);range.s.r=Math.min(range.s.r,address.r);range.s.c=Math.min(range.s.c,address.c);range.e.r=Math.max(range.e.r,address.r);range.e.c=Math.max(range.e.c,address.c);sheet['!ref']=XLSX.utils.encode_range(range);}
-    sheet[ref]={t:'s',v:String(value)};
-    state.patches.push({sheet:sheetName,cell:ref,oldValue:old,newValue:String(value)});
+    const next={...previous,...typed};delete next.f;delete next.w;delete next.h;sheet[ref]=next;
+    state.patches.push({sheet:sheetName,cell:ref,oldValue:old,newValue:next.v,oldType:previous.t||null,newType:next.t,oldFormula:previous.f||null,numberFormat:previous.z||null});
     state.sheets=inspect(state.workbook);validate(state.workbook);
     return {sheet:sheetName,cell:ref,oldValue:old,newValue:String(value)};
   }
