@@ -1,13 +1,13 @@
-const FILES_USER='Current session',FILES_STATE={items:[],selected:new Set(),nextId:1,pending:null,datasets:[],activeDatasetId:'sample',mappingProfiles:{}},ext=n=>(n.split('.').pop()||'').toLowerCase(),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FILES_USER='This browser',FILES_STATE={items:[],selected:new Set(),nextId:1,pending:null,datasets:[],activeDatasetId:'sample',mappingProfiles:{}},ext=n=>(n.split('.').pop()||'').toLowerCase(),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function formatBytes(n){return(n/1024).toFixed(1)+' KB'}function formatDate(d){return d.toLocaleDateString()}function fileIconSvg(e){return'<b>'+esc(e.toUpperCase())+'</b>'}
 function fileRowHtml(i){return'<tr data-id="'+i.id+'"><td><input type="checkbox" data-role="row-check" '+(FILES_STATE.selected.has(i.id)?'checked':'')+'></td><td>'+fileIconSvg(ext(i.name))+' '+esc(i.name)+'</td><td>'+esc(i.size)+'</td><td>'+esc(i.uploadedAt)+'</td><td>'+esc(i.updatedAt)+'</td><td>'+esc(i.uploadedBy)+'</td><td><button data-delete="'+i.id+'">Delete</button></td></tr>'}
-function renderFilesTable(){const b=document.getElementById('files-table-body');b.innerHTML=FILES_STATE.items.length?FILES_STATE.items.map(fileRowHtml).join(''):'<tr><td colspan="7">No files in this session.</td></tr>';syncSelectionUi()}
+function renderFilesTable(){const b=document.getElementById('files-table-body');b.innerHTML=FILES_STATE.items.length?FILES_STATE.items.map(fileRowHtml).join(''):'<tr><td colspan="7">No files saved in this browser.</td></tr>';syncSelectionUi()}
 function syncSelectionUi(){const n=FILES_STATE.selected.size,a=document.getElementById('files-select-all');a.checked=FILES_STATE.items.length>0&&n===FILES_STATE.items.length;a.indeterminate=n>0&&n<FILES_STATE.items.length;document.getElementById('files-download-all').textContent=n?'Download ('+n+')':'Download all'}
-function triggerDownload(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}function downloadFiles(){FILES_STATE.items.filter(i=>!FILES_STATE.selected.size||FILES_STATE.selected.has(i.id)).forEach(i=>i.file&&triggerDownload(i.file,i.name))}function deleteFile(id){FILES_STATE.items=FILES_STATE.items.filter(i=>i.id!==id);FILES_STATE.selected.delete(id);renderFilesTable()}
+function triggerDownload(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}function downloadFiles(){FILES_STATE.items.filter(i=>!FILES_STATE.selected.size||FILES_STATE.selected.has(i.id)).forEach(i=>i.file&&triggerDownload(i.file,i.name))}function deleteFile(id){FILES_STATE.items=FILES_STATE.items.filter(i=>i.id!==id);FILES_STATE.selected.delete(id);renderFilesTable();persistClientState();}
 function datasetUi(){
  let b=document.getElementById('dataset-workspace');
  if(!b){b=document.createElement('section');b.id='dataset-workspace';b.className='m-4 p-5 rounded-2xl border border-m3-outline space-y-3';document.getElementById('files-table-body').closest('.bg-m3-surface').parentElement.parentElement.appendChild(b);}
- b.innerHTML='<h3>Universal data workspace</h3><p>Industry-neutral workspace for financial datasets, custom tables and linked records. Original source values and import provenance are preserved. Data is session-only.</p><select id="dataset-select" class="m3-input"><option value="sample">Sample data (empty)</option>'+FILES_STATE.datasets.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.count+' records · '+(d.tables?.length||0)+' tables</option>').join('')+'</select><span id="dataset-status" role="status"></span><div id="dataset-engine-compatibility" class="text-xs"></div>';
+ b.innerHTML='<h3>Universal data workspace</h3><p>Industry-neutral workspace for financial datasets, custom tables and linked records. Original source values and import provenance are preserved. Data is saved locally in this browser. It remains on this device until you delete it or clear site data.</p><select id="dataset-select" class="m3-input"><option value="sample">Sample data (empty)</option>'+FILES_STATE.datasets.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+' · '+d.count+' records · '+(d.tables?.length||0)+' tables</option>').join('')+'</select><span id="dataset-status" role="status"></span><div id="dataset-engine-compatibility" class="text-xs"></div>';
  const sel=b.querySelector('select');sel.value=FILES_STATE.activeDatasetId;sel.addEventListener('change',()=>activateDataset(sel.value));
 }
 function refreshSharedEngines(){
@@ -24,7 +24,7 @@ const ENGINE_CONTRACTS=[
  {name:'Generic duplicate inspector',requires:[]}
 ];
 function activateDataset(id){
- const d=FILES_STATE.datasets.find(x=>x.id===id);FILES_STATE.activeDatasetId=d?d.id:'sample';
+ const d=FILES_STATE.datasets.find(x=>x.id===id);FILES_STATE.activeDatasetId=d?d.id:'sample';persistClientState();
  SYSTEM_STATE.ledger=d?d.ledger.slice():[];SYSTEM_STATE.invoices=d?d.invoices.slice():[];
  SYSTEM_STATE.datasets=d?(d.tables||[]):[];
  const failures=refreshSharedEngines(),s=document.getElementById('dataset-status');if(window.FinSysWorkspaceEngines)window.FinSysWorkspaceEngines.refresh();
@@ -50,7 +50,7 @@ function saveMappingProfile(){
  const p=FILES_STATE.pending;if(!p?.result?.schema)return;
  const key=mappingSignature(p.sheets[p.sheetIndex].headers);
  FILES_STATE.mappingProfiles[key]={...JSON.parse(JSON.stringify(p.mapping||{})),__industry:p.schema.industry};
- const status=document.getElementById('mapping-profile-status');status.textContent='Mapping profile saved for this session.';
+ const status=document.getElementById('mapping-profile-status');status.textContent='Saving mapping profile…';persistClientState().then(ok=>{status.textContent=ok?'Mapping profile saved in this browser.':'Mapping profile is in memory only; browser storage save failed.';});
 }
 function objectRowsSheet(name,records){
  const rows=records.filter(x=>x&&typeof x==='object'&&!Array.isArray(x));if(!rows.length)return null;
@@ -135,7 +135,7 @@ function renderImportPreview(){
  b.querySelector('#import-commit').disabled=!r.accepted.length;
  b.querySelector('#mapping-profile-status').textContent='';
 }
-function commitImport(){
+async function commitImport(){
  const p=FILES_STATE.pending,button=document.getElementById('import-commit'),status=document.getElementById('import-result');
  if(!p?.result?.accepted?.length){status.textContent='Nothing imported: there are no accepted rows.';return;}
  button.disabled=true;button.textContent='Importing…';
@@ -156,7 +156,7 @@ function commitImport(){
    workspace.count=workspace.ledger.length+workspace.invoices.length+(workspace.tables||[]).reduce((n,t)=>n+t.rowCount,0);
    FILES_STATE.activeDatasetId=workspace.id;datasetUi();const failures=activateDataset(workspace.id);
    status.textContent='Successfully imported '+rows.length+' '+(p.type==='generic'?'dynamic records':p.type+' rows')+' into the shared workspace. Workspace total: '+workspace.count+' records across '+(workspace.tables||[]).length+' dynamic tables, '+workspace.ledger.length+' ledger and '+workspace.invoices.length+' invoice records. '+(p.result.rejected?.length||0)+' rejected. '+(failures.length?'Engine view issues: '+failures.join('; '):'Workspace refreshed.');
-   status.dataset.imported='true';status.setAttribute('aria-live','polite');if(window.FinSysWorkspaceEngines)window.FinSysWorkspaceEngines.refresh();
+   const persisted=await persistClientState();if(!persisted)status.textContent+=' WARNING: browser save failed; keep this tab open and export your data before leaving.';status.dataset.imported='true';status.setAttribute('aria-live','polite');if(window.FinSysWorkspaceEngines)window.FinSysWorkspaceEngines.refresh();
  }catch(e){status.textContent='Import failed: '+(e?.message||String(e));console.error('FinSys import commit failed',e);}
  finally{button.textContent='Import accepted rows';button.disabled=!p?.result?.accepted?.length;}
 }
@@ -164,13 +164,17 @@ function showWorkbook(r){const b=document.getElementById('workbook-status');b.cl
 async function addFiles(list){
  window.lastImportStage='add-start';datasetUi();importUi();
  for(const f of list){
-  FILES_STATE.items.unshift({id:'f'+FILES_STATE.nextId++,name:f.name,size:formatBytes(f.size),uploadedAt:formatDate(new Date()),updatedAt:formatDate(new Date()),uploadedBy:FILES_USER,file:f});
+  FILES_STATE.items.unshift({id:'f'+FILES_STATE.nextId++,name:f.name,size:formatBytes(f.size),uploadedAt:formatDate(new Date()),updatedAt:formatDate(new Date()),uploadedBy:FILES_USER,file:f});await persistClientState();
   try{if(['csv','tsv','txt','xlsx','xls','json','jsonl','xml'].includes(ext(f.name))){await prepareImport(f);window.lastImportStage='prepared';}else if(ext(f.name)==='pdf')SYSTEM_STATE.importErrors.push(f.name+': retained only; PDF table extraction is not yet enabled.');}
   catch(e){SYSTEM_STATE.importErrors.push(f.name+': '+e.message);const m=document.getElementById('upload-status-msg');m.classList.remove('hidden');m.textContent='Import preparation failed: '+e.message;const result=document.getElementById('import-result');if(result)result.textContent='Could not prepare '+f.name+': '+e.message;}
  }
- renderFilesTable();datasetUi();window.lastImportStage='complete';
+ renderFilesTable();datasetUi();await persistClientState();window.lastImportStage='complete';
 }
-function initFileManager(){
- const input=document.getElementById('files-input');document.getElementById('files-upload-btn').addEventListener('click',()=>input.click());input.addEventListener('change',()=>{const chosen=[...input.files];window.lastImportPromise=addFiles(chosen).finally(()=>{input.value='';});});document.getElementById('files-download-all').addEventListener('click',downloadFiles);document.getElementById('files-select-all').addEventListener('change',e=>{FILES_STATE.selected=e.target.checked?new Set(FILES_STATE.items.map(i=>i.id)):new Set();renderFilesTable()});const b=document.getElementById('files-table-body');b.addEventListener('change',e=>{if(e.target.dataset.role!=='row-check')return;const id=e.target.closest('tr').dataset.id;e.target.checked?FILES_STATE.selected.add(id):FILES_STATE.selected.delete(id);syncSelectionUi()});b.addEventListener('click',e=>{if(e.target.dataset.delete)deleteFile(e.target.dataset.delete)});datasetUi();importUi();document.getElementById('workbook-apply').addEventListener('click',()=>{try{const r=WorkbookProcessor.setCell(document.getElementById('workbook-sheet').value,document.getElementById('workbook-cell').value,document.getElementById('workbook-value').value);document.getElementById('workbook-edit-status').textContent='Staged '+r.sheet+'!'+r.cell+'. Original unchanged.';showWorkbook(WorkbookProcessor.snapshot())}catch(e){document.getElementById('workbook-edit-status').textContent=e.message}});document.getElementById('workbook-download').addEventListener('click',()=>{try{document.getElementById('workbook-edit-status').textContent='Created '+WorkbookProcessor.download()}catch(e){document.getElementById('workbook-edit-status').textContent=e.message}});renderFilesTable();
+async function persistClientState(){try{await FinSysStorage.save(FILES_STATE,WorkbookProcessor.persistable?.());setStorageStatus('Saved on this device · IndexedDB');return true;}catch(error){console.error('FinSys browser persistence failed',error);setStorageStatus(error.message,true);return false;}}
+function setStorageStatus(message,isError=false){let el=document.getElementById('finsys-storage-status');if(!el){el=document.createElement('p');el.id='finsys-storage-status';el.setAttribute('role','status');el.className='text-xs mt-2';document.getElementById('dataset-workspace')?.appendChild(el);}if(el){el.textContent=message;el.className='text-xs mt-2 '+(isError?'text-red-700':'text-green-700');}}
+async function restoreClientState(){try{const saved=await FinSysStorage.load();FILES_STATE.items=saved.files||[];FILES_STATE.datasets=saved.datasets||[];FILES_STATE.mappingProfiles=saved.mappingProfiles||{};FILES_STATE.activeDatasetId=saved.activeDatasetId;FILES_STATE.nextId=saved.nextId;FILES_STATE.selected=new Set();FILES_STATE.pending=null;SYSTEM_STATE.patchQueue=saved.patchQueue||[];if(saved.workbook&&WorkbookProcessor.restore(saved.workbook))showWorkbook(WorkbookProcessor.snapshot());const active=FILES_STATE.datasets.find(d=>d.id===FILES_STATE.activeDatasetId);SYSTEM_STATE.ledger=active?(active.ledger||[]).slice():[];SYSTEM_STATE.invoices=active?(active.invoices||[]).slice():[];SYSTEM_STATE.datasets=active?(active.tables||[]):[];setStorageStatus(saved.savedAt?'Restored saved browser data · last saved '+new Date(saved.savedAt).toLocaleString():'Browser storage ready · data will be saved on this device');}catch(error){setStorageStatus(error.message,true);console.error('FinSys browser restore failed',error);}}
+async function initFileManager(){
+ datasetUi();await restoreClientState();
+ const input=document.getElementById('files-input');document.getElementById('files-upload-btn').addEventListener('click',()=>input.click());input.addEventListener('change',()=>{const chosen=[...input.files];window.lastImportPromise=addFiles(chosen).finally(()=>{input.value='';});});document.getElementById('files-download-all').addEventListener('click',downloadFiles);document.getElementById('files-select-all').addEventListener('change',e=>{FILES_STATE.selected=e.target.checked?new Set(FILES_STATE.items.map(i=>i.id)):new Set();renderFilesTable()});const b=document.getElementById('files-table-body');b.addEventListener('change',e=>{if(e.target.dataset.role!=='row-check')return;const id=e.target.closest('tr').dataset.id;e.target.checked?FILES_STATE.selected.add(id):FILES_STATE.selected.delete(id);syncSelectionUi()});b.addEventListener('click',e=>{if(e.target.dataset.delete)deleteFile(e.target.dataset.delete)});datasetUi();importUi();document.getElementById('workbook-apply').addEventListener('click',()=>{try{const r=WorkbookProcessor.setCell(document.getElementById('workbook-sheet').value,document.getElementById('workbook-cell').value,document.getElementById('workbook-value').value);document.getElementById('workbook-edit-status').textContent='Staged '+r.sheet+'!'+r.cell+'. Original unchanged.';showWorkbook(WorkbookProcessor.snapshot());persistClientState()}catch(e){document.getElementById('workbook-edit-status').textContent=e.message}});document.getElementById('workbook-download').addEventListener('click',()=>{try{document.getElementById('workbook-edit-status').textContent='Created '+WorkbookProcessor.download()}catch(e){document.getElementById('workbook-edit-status').textContent=e.message}});renderFilesTable();
 }
-window.FILES_STATE=FILES_STATE;window.addFiles=addFiles;
+window.FILES_STATE=FILES_STATE;window.addFiles=addFiles;window.persistClientState=persistClientState;

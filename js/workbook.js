@@ -57,7 +57,9 @@ const WorkbookProcessor = (() => {
   function download() {const f=exportFile(),url=URL.createObjectURL(f),a=document.createElement('a');a.href=url;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return f.name;}
   function rows(sheetName){if(!state.workbook?.Sheets[sheetName])throw new Error('Worksheet not found.');const meta=state.sheets.find(s=>s.name===sheetName),matrix=XLSX.utils.sheet_to_json(state.workbook.Sheets[sheetName],{header:1,defval:'',raw:false});return{headers:meta.headers,rows:matrix.slice(meta.headerRow).filter(r=>r.some(v=>String(v??'').trim()!=='')),firstRow:meta.headerRow+1};}
   function snapshot(){return {sourceName:state.source?.name||null,sheets:state.sheets,issues:state.issues,patches:state.patches};}
-  return {load,inspect:()=>state.sheets,validate:()=>state.issues,rows,setCell,exportFile,download,snapshot};
+  function persistable(){if(!state.workbook||!state.source)return null;return{sourceName:state.source.name,sourceType:state.source.type||'',bytes:XLSX.write(state.workbook,{bookType:'xlsx',type:'array',cellStyles:true}),patches:state.patches};}
+  function restore(saved){if(!saved?.bytes)return false;const bytes=saved.bytes instanceof ArrayBuffer?saved.bytes:saved.bytes.buffer.slice(saved.bytes.byteOffset,saved.bytes.byteOffset+saved.bytes.byteLength);const book=XLSX.read(bytes,{type:'array',cellDates:false,cellFormula:true});state.source=new File([bytes],saved.sourceName||'restored-workbook.xlsx',{type:saved.sourceType||'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});state.workbook=book;state.sheets=inspect(book);state.patches=Array.isArray(saved.patches)?saved.patches:[];validate(book);return true;}
+  return {load,inspect:()=>state.sheets,validate:()=>state.issues,rows,setCell,exportFile,download,snapshot,persistable,restore};
 })();
 
 window.WorkbookProcessor=WorkbookProcessor;

@@ -11,7 +11,7 @@ FinSys accepts structured financial and operational data from different industri
 3. Review the suggested industry profile, field names, data types and semantic concepts.
 4. Edit mappings. Unrecognized fields remain custom fields and are preserved.
 5. Inspect validation findings, then explicitly import accepted records.
-6. Reuse a mapping profile for matching headers within the current session.
+6. Reuse a mapping profile for matching headers in this browser; profiles are stored locally.
 
 The default mode is **Any dataset · dynamic schema**. Ledger and invoice modes remain available as legacy adapters for existing finance workflows.
 
@@ -41,9 +41,9 @@ Use decimal values or integer minor units with an explicit ISO 4217 currency and
 
 ## Shared-workspace engine execution
 
-Dynamic tables are now exposed inside the Matcher, Entity Resolver, Duplicate Inspector, Calculator and Discrepancy Solver pages through per-engine workspace adapters. Each page reads the selected dynamic table from the active session workspace and exposes field selectors for the concepts it needs. The matcher supports two independently selected tables and separate match-key mappings. Calculator sums a selected numeric field by an optional grouping field in the original source units; it does not perform currency conversion or implicit minor-unit scaling. Duplicate Inspector groups exact normalized selected keys (and an optional secondary field). Entity Resolver performs literal case-insensitive substring search only. Discrepancy Solver searches bounded positive-value subsets (up to 100 rows, 8 items per result, and 20 results). Results include source record identifiers or source row references where available and can be exported as CSV when non-empty. Empty datasets produce an explicit no-data state, never a success report.
+Dynamic tables are now exposed inside the Matcher, Entity Resolver, Duplicate Inspector, Calculator and Discrepancy Solver pages through per-engine workspace adapters. Each page reads the selected dynamic table from the active browser-persisted workspace and exposes field selectors for the concepts it needs. The matcher supports two independently selected tables and separate match-key mappings. Calculator sums a selected numeric field by an optional grouping field in the original source units; it does not perform currency conversion or implicit minor-unit scaling. Duplicate Inspector groups exact normalized selected keys (and an optional secondary field). Entity Resolver performs literal case-insensitive substring search only. Discrepancy Solver searches bounded positive-value subsets (up to 100 rows, 8 items per result, and 20 results). Results include source record identifiers or source row references where available and can be exported as CSV when non-empty. Empty datasets produce an explicit no-data state, never a success report.
 
-The pre-existing invoice/ledger engine paths remain available. The new adapters do not claim that all industry workflows are interchangeable: bank statement matching, payroll rules, property payout accounting, inventory valuation, tax handling, fuzzy entity resolution and advanced accounting policies still require dedicated domain logic and verified tests before those engines can claim support. The new shared-workspace controls are session-local because the workspace itself is session-only.
+The pre-existing invoice/ledger engine paths remain available. The new adapters do not claim that all industry workflows are interchangeable: bank statement matching, payroll rules, property payout accounting, inventory valuation, tax handling, fuzzy entity resolution and advanced accounting policies still require dedicated domain logic and verified tests before those engines can claim support. The new shared-workspace controls read the selected browser-persisted workspace. Dataset and mapping state survive page refreshes and browser restarts on the same browser profile and origin.
 
 ## Required and Unique field constraints
 
@@ -51,8 +51,8 @@ The pre-existing invoice/ledger engine paths remain available. The new adapters 
 
 ## Current operational limits
 
-- Imports and datasets are session-only; there is no persistent database or durable audit log.
-- Mapping profiles are session-only.
+- Imported files, datasets, workspaces, mapping profiles, active workspace selection, patch queue and staged workbook state are stored locally in IndexedDB on the current browser/device; there is no cloud sync or cross-device account storage.
+- Browser storage can be removed by clearing site data, using private browsing, or browser storage eviction. Export important work for backup. Quota and storage-permission failures are reported in the UI; a failed save must not be mistaken for a durable save.
 - PDF and image-based table extraction is not implemented.
 - Nested JSON values are preserved as structured values, but advanced nested analytics require an engine designed for them.
 - Industry classification and semantic mapping are deterministic suggestions, not proof of business meaning.
