@@ -1,1 +1,1 @@
-window.addEventListener('DOMContentLoaded',async()=>{await initFileManager();renderOverviewTable();runMatchEngine();runEntityResolver();runDuplicateScan();runCalculatorEngine();runGapFinderEngine();updatePatchView();});
+window.addEventListener('DOMContentLoaded',()=>{window.FinSysReady=initFileManager().then(()=>{renderOverviewTable();runMatchEngine();runEntityResolver();runDuplicateScan();runCalculatorEngine();runGapFinderEngine();updatePatchView();});});
