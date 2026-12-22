@@ -70,3 +70,14 @@ tr:hover td{background:#f8fbff}
  th,td{padding:9px 10px;font-size:.82rem}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* Custom select control */
+.fs-native-select{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.fs-select-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:10px 13px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;color:var(--fs-text);min-height:44px;font-size:.925rem;font-weight:500}
+.fs-select-trigger:hover{border-color:#94a3b8;background:#fbfdff}
+.fs-select-trigger[aria-expanded=true]{border-color:var(--fs-primary);box-shadow:var(--fs-focus)}
+.fs-select-trigger>span:last-child{color:#64748b;font-size:1rem}
+.fs-select-menu{position:absolute;z-index:80;top:calc(100% + 6px);left:0;right:0;max-height:260px;overflow:auto;padding:5px;background:#fff;border:1px solid var(--fs-border);border-radius:12px;box-shadow:0 12px 30px rgba(16,24,40,.16)}
+.fs-select-menu[hidden]{display:none}
+.fs-select-option{display:block;width:100%;min-height:38px;padding:9px 11px;text-align:left;border:0;border-radius:8px;background:transparent;color:var(--fs-text);font-size:.9rem;font-weight:450}
+.fs-select-option:hover,.fs-select-option:focus-visible{background:#edf3ff;color:var(--fs-primary);outline:none;box-shadow:none}
+.fs-select-option[aria-selected=true]{background:#edf3ff;color:var(--fs-primary);font-weight:650}
