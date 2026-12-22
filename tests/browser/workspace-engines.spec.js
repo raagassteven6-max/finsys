@@ -291,3 +291,21 @@ test('reconciliation suggests many-to-one combined matches for negative amounts 
  await expect(panel.locator('[data-role="results"]')).toContainText('REF-1 + REF-2');
  expect(await page.evaluate(()=>FILES_STATE.datasets.find(d=>d.id==='combined-reconcile').tables[0].records.length)).toBe(2);
 });
+
+test('reconciliation suggests many-to-many subset matches without consuming or changing either table',async({page})=>{
+ await page.goto('/');await page.evaluate(()=>window.FinSysReady);
+ const fields=await page.evaluate(()=>{const headers=['Reference','Amount','Currency','Date'],rows=[['L1','40.00','USD','2026-12-01']],schema=UniversalData.profile(headers,rows);return schema.fields.map(x=>x.name);});
+ const amount=fields.find(x=>x.includes('amount')),reference=fields.find(x=>x.includes('reference')||x.includes('invoice')),currency=fields.find(x=>x.includes('currency')),date=fields.find(x=>x.includes('date'));
+ await page.evaluate(()=>{const headers=['Reference','Amount','Currency','Date'],leftRows=[['L1','40.00','USD','2026-12-01'],['L2','60.00','USD','2026-12-01']],rightRows=[['R1','30.00','USD','2026-12-01'],['R2','70.00','USD','2026-12-01']],leftSchema=UniversalData.profile(headers,leftRows),rightSchema=UniversalData.profile(headers,rightRows),left=UniversalData.mapRows(headers,leftRows,leftSchema,{fileName:'left.csv'}).accepted,right=UniversalData.mapRows(headers,rightRows,rightSchema,{fileName:'right.csv'}).accepted;FILES_STATE.datasets.push({id:'many-to-many-reconcile',name:'Many-to-many reconciliation',tables:[{id:'left',name:'Left',schema:leftSchema,records:left,rowCount:left.length},{id:'right',name:'Right',schema:rightSchema,records:right,rowCount:right.length}],sources:[],count:4});FinSysWorkspaceEngines.refresh();});
+ await openEngine(page,'matcher');const panel=page.locator('[data-workspace-engine="matcher"]');
+ await panel.locator('[data-role="table"]').selectOption('0');await panel.locator('[data-role="second"]').selectOption('1');
+ await panel.locator('[data-field="match key"]').selectOption(reference);await panel.locator('[data-field="compare key"]').selectOption(reference);
+ await panel.locator('[data-field="amount"]').selectOption(amount);await panel.locator('[data-field="compare amount"]').selectOption(amount);
+ await panel.locator('[data-field="currency"]').selectOption(currency);await panel.locator('[data-field="compare currency"]').selectOption(currency);
+ await panel.locator('[data-field="date"]').selectOption(date);await panel.locator('[data-field="compare date"]').selectOption(date);
+ await panel.locator('[data-split-enabled]').check();await panel.locator('[data-match-tolerance]').fill('0');await panel.locator('[data-date-window]').fill('0');
+ await panel.locator('[data-role="run"]').click();
+ await expect(panel.locator('[data-role="results"]')).toContainText('Suggested many-to-many match (review only)');
+ await expect(panel.locator('[data-role="results"]')).toContainText('L1 + L2');await expect(panel.locator('[data-role="results"]')).toContainText('R1 + R2');
+ const counts=await page.evaluate(()=>FILES_STATE.datasets.find(d=>d.id==='many-to-many-reconcile').tables.map(t=>t.records.length));expect(counts).toEqual([2,2]);
+});
