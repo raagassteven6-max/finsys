@@ -182,7 +182,7 @@ function initPanel(id){
    resultCount:result.length,results:auditResults,resultsTruncated:result.length>500,
    summary,mappings,recordCount:(t.records||[]).length
   });
-  if(typeof window.persistClientState==='function')window.persistClientState();
+  if(typeof window.persistClientState==='function')window.lastEngineRunPersistence=window.persistClientState();
  }};
  root._runWorkspaceEngine=run;
  if(!root.dataset.bound){if(id==='calculator'){const op=$('calc-op'),fx=$('calc-fx-settings'),toggleFx=()=>{if(fx)fx.hidden=op?.value!=='convert';};op?.addEventListener('change',toggleFx);toggleFx();}tableSel.addEventListener('change',render);second.addEventListener('change',render);root.querySelector('[data-role=run]').addEventListener('click',run);root.querySelector('[data-role=export]').addEventListener('click',()=>{const rows=JSON.parse(root.dataset.results||'[]');if(!rows.length){root.querySelector('[data-role=status]').textContent='Nothing to export: run an engine with results first.';return;}const keys=Object.keys(rows[0]),csv=[keys.join(','),...rows.map(r=>keys.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n'),blob=new Blob([csv],{type:'text/csv'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='finsys-'+id+'-results.csv';a.click();URL.revokeObjectURL(url);});root.dataset.bound='true';}render();
