@@ -362,6 +362,7 @@ test('engine run results, mappings and source context are durably recorded acros
  await panel.locator('[data-field="currency"]').selectOption(fields.find(x=>x.includes('currency')));
  await page.locator('#calc-curr').fill('USD');await panel.locator('[data-role="run"]').click();
  await expect(page.locator('#activity-history-list')).toContainText('calculator run on Audit workspace / Audit ledger');
+ await page.evaluate(()=>window.lastEngineRunPersistence);
  await page.reload();await page.evaluate(()=>window.FinSysReady);
  const saved=await page.evaluate(()=>FILES_STATE.history.filter(x=>x.action==='engine_run').at(-1));
  expect(saved.details.engine).toBe('calculator');expect(saved.details.datasetId).toBe('audit-workspace');expect(saved.details.tableId).toBe('audit-table');
