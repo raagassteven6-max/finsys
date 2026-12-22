@@ -324,3 +324,15 @@ test('discrepancy solver finds signed amount subsets with currency scale and sou
  await expect(panel.locator('[data-role="results"]')).toContainText('signed-ledger.csv');
  expect(await page.evaluate(()=>FILES_STATE.datasets.find(d=>d.id==='signed-gap').tables[0].records.length)).toBe(3);
 });
+
+test('calculator performs auditable FX conversion with user-supplied rate and currency precision',async({page})=>{
+ await page.goto('/');await page.evaluate(()=>window.FinSysReady);
+ await page.evaluate(()=>{const headers=['Reference','Amount','Currency'],rows=[['INV-1','100.00','USD'],['INV-2','50.00','USD']],schema=UniversalData.profile(headers,rows),records=UniversalData.mapRows(headers,rows,schema,{fileName:'usd-invoices.csv'}).accepted;FILES_STATE.datasets.push({id:'fx-calculator',name:'FX calculator',tables:[{id:'invoices',name:'Invoices',schema,records,rowCount:records.length}],sources:[],count:2});FinSysWorkspaceEngines.refresh();});
+ await openEngine(page,'calculator');const panel=page.locator('[data-workspace-engine="calculator"]');
+ const fields=await page.evaluate(()=>{const schema=UniversalData.profile(['Reference','Amount','Currency'],[['INV-1','100.00','USD']]);return schema.fields.map(x=>x.name);});
+ await panel.locator('[data-field="amount"]').selectOption(fields.find(x=>x.includes('amount')));await panel.locator('[data-field="currency"]').selectOption(fields.find(x=>x.includes('currency')));
+ await page.locator('#calc-curr').fill('USD');await page.locator('#calc-op').selectOption('convert');await page.locator('#calc-target-currency').fill('PHP');await page.locator('#calc-fx-rate').fill('56.25');await page.locator('#calc-fx-date').fill('2026-12-23');await page.locator('#calc-fx-source').fill('User-supplied bank rate');
+ await expect(page.locator('#calc-fx-settings')).toBeVisible();await panel.locator('[data-role="run"]').click();
+ await expect(panel.locator('[data-role="results"]')).toContainText('8437.50');await expect(panel.locator('[data-role="results"]')).toContainText('PHP');await expect(panel.locator('[data-role="results"]')).toContainText('User-supplied bank rate');
+ expect(await page.evaluate(()=>FILES_STATE.datasets.find(d=>d.id==='fx-calculator').tables[0].records.length)).toBe(2);
+});
