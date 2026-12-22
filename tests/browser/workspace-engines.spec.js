@@ -240,3 +240,19 @@ test('entity resolver ranks fuzzy identity candidates without merging source rec
  const count=await page.evaluate(()=>FILES_STATE.datasets.find(d=>d.id==='fuzzy-entities').tables[0].records.length);
  expect(count).toBe(3);
 });
+
+test('duplicate inspector ranks near-duplicate candidates without merging source records',async({page})=>{
+ await page.goto('/');await page.evaluate(()=>window.FinSysReady);
+ await page.evaluate(()=>{const headers=['Vendor Name'],rows=[['Acme Incorporated'],['Acme Incorporatd'],['Beta Holdings']],schema=UniversalData.profile(headers,rows),records=UniversalData.mapRows(headers,rows,schema,{fileName:'vendors.csv'}).accepted;FILES_STATE.datasets.push({id:'near-duplicates',name:'Near duplicates',tables:[{id:'vendors',name:'Vendors',schema,records,rowCount:records.length}],sources:[],count:records.length});FinSysWorkspaceEngines.refresh();});
+ await openEngine(page,'duplicates');
+ const panel=page.locator('[data-workspace-engine="duplicates"]');
+ await panel.locator('[data-role="table"]').selectOption('0');
+ await panel.locator('[data-field="duplicate key"]').selectOption('vendor_name');
+ await panel.locator('[data-duplicate-threshold]').fill('0.85');
+ await panel.locator('[data-role="run"]').click();
+ await expect(panel.locator('[data-role="results"]')).toContainText('Near duplicate candidate');
+ await expect(panel.locator('[data-role="results"]')).toContainText('Acme Incorporated');
+ await expect(panel.locator('[data-role="results"]')).toContainText('Acme Incorporatd');
+ await expect(panel.locator('[data-role="status"]')).toContainText(/no source records were changed or merged/i);
+ expect(await page.evaluate(()=>FILES_STATE.datasets.find(d=>d.id==='near-duplicates').tables[0].records.length)).toBe(3);
+});
