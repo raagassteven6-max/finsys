@@ -56,3 +56,17 @@ test('legacy version 2 IndexedDB upgrades to version 3 without dropping authorit
  const loaded=await page.evaluate(async()=>{const db=await FinSysStorage.open(),tx=db.transaction(['files','datasets'],'readonly');const file=await new Promise(r=>{const q=tx.objectStore('files').get('legacy-ai-upgrade');q.onsuccess=()=>r(q.result)});const dataset=await new Promise(r=>{const q=tx.objectStore('datasets').get('legacy-ai-dataset');q.onsuccess=()=>r(q.result)});return{file,dataset};});
  expect(loaded.file.name).toBe('legacy.csv');expect(loaded.dataset.name).toBe('Legacy dataset');
 });
+
+test('file manager deletion clears its AI index before removing the source record',async({page})=>{
+ await page.goto('/');await page.evaluate(()=>window.FinSysReady);
+ const result=await page.evaluate(async()=>{
+  FinSysAIIndex.registerEmbeddingProvider({id:'file-delete-test',embed:async texts=>texts.map(()=>[0.4,0.5,0.6])});
+  const chunks=FinSysAIIndex.chunkRecords([{id:'row-1',raw_values:{Reference:'INV-SYN-1'},source:{rowNumber:1}}],{sourceId:'42',sourceName:'synthetic.csv'});
+  await FinSysAIIndex.indexChunks(chunks,'file-delete-test');
+  FILES_STATE.items=[{id:42,name:'synthetic.csv'}];FILES_STATE.selected=new Set();
+  window.recordHistory=()=>{};window.renderFilesTable=()=>{};window.persistClientState=async()=>true;
+  await deleteFile(42);
+  return{items:FILES_STATE.items,index:await FinSysStorage.getAiIndex()};
+ });
+ expect(result.items).toHaveLength(0);expect(result.index.chunks).toHaveLength(0);expect(result.index.vectors).toHaveLength(0);expect(result.index.jobs).toHaveLength(0);
+});
