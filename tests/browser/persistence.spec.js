@@ -1,6 +1,6 @@
 import{test,expect}from'@playwright/test';import{mkdtempSync,rmSync}from'node:fs';import{tmpdir}from'node:os';import{join}from'node:path';
 test('imported files, datasets, mappings and active workspace survive a full reload',async({page})=>{
- await page.goto('/');await page.evaluate(()=>window.FinSysReady);expect(await page.evaluate(()=>FinSysStorage.version)).toBe(2);await page.locator('button[data-nav="files"]').click();await expect(page.locator('#dataset-workspace')).toBeVisible();
+ await page.goto('/');await page.evaluate(()=>window.FinSysReady);expect(await page.evaluate(()=>FinSysStorage.version)).toBe(3);await page.locator('button[data-nav="files"]').click();await expect(page.locator('#dataset-workspace')).toBeVisible();
  const csv='Reference,Vendor,Amount,Currency,Date\nINV-LOCAL,Harbor Services,125.50,USD,2026-12-01';
  await page.locator('#files-input').setInputFiles({name:'local-persistence.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});await page.evaluate(()=>window.lastImportPromise);
  await page.locator('[data-ud-name="Reference"]').fill('reference_id');await page.locator('[data-ud-name="Reference"]').dispatchEvent('change');await page.locator('#save-mapping-profile').click();await page.locator('#import-commit').click();
@@ -19,7 +19,7 @@ test('staged workbook edits survive reload and remain exportable',async({page})=
  const restored=await page.evaluate(async()=>{const rows=WorkbookProcessor.rows('Payments'),exported=WorkbookProcessor.exportFile(),parsed=XLSX.read(await exported.arrayBuffer(),{type:'array'});return{source:WorkbookProcessor.snapshot().sourceName,patches:WorkbookProcessor.snapshot().patches.length,value:parsed.Sheets.Payments.B2.v,rows:rows.rows.length};});
  expect(restored.source).toBe('persistent-workbook.xlsx');expect(restored.patches).toBe(1);expect(restored.value).toBe(42.5);expect(restored.rows).toBe(1);
 });
-test('version 1 browser data upgrades to version 2 without deleting existing records',async({page})=>{
+test('version 1 browser data upgrades to version 3 without deleting existing records',async({page})=>{
  await page.goto('/tests/fixtures/indexeddb-v1-seed.html');
  await page.evaluate(()=>window.seedReady);
  await page.goto('/');
@@ -29,7 +29,7 @@ test('version 1 browser data upgrades to version 2 without deleting existing rec
   const stores=[...db.objectStoreNames];
   return{version:db.version,historyStore:stores.includes('history'),fileName:FILES_STATE.items.find(x=>x.id==='legacy-file')?.name,fileIsFile:FILES_STATE.items.find(x=>x.id==='legacy-file')?.file instanceof File,dataset:FILES_STATE.datasets.find(x=>x.id==='legacy-dataset'),profile:FILES_STATE.mappingProfiles['legacy-signature']};
  });
- expect(migrated.version).toBe(2);
+ expect(migrated.version).toBe(3);
  expect(migrated.historyStore).toBe(true);
  expect(migrated.fileName).toBe('legacy.csv');
  expect(migrated.fileIsFile).toBe(true);
