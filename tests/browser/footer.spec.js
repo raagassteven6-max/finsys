@@ -17,10 +17,10 @@ test('footer exposes every workspace destination and a single FinSys VA copyrigh
 test('all footer legal notices open complete, distinct and current content', async ({ page }) => {
   await page.goto('/');
   const cases = [
-    ['terms', 'Terms of Use', 'authorised', 'Review'],
-    ['privacy', 'Privacy Policy', 'in-memory', 'external providers'],
+    ['terms', 'Terms of Use', 'authorised', 'source records'],
+    ['privacy', 'Privacy Policy', 'stored locally in your browser using IndexedDB', 'external providers'],
     ['disclaimer', 'Disclaimer', 'not an accounting firm', 'not proof of payment'],
-    ['cookies', 'Cookie and Browser Storage Notice', 'localStorage', 'third-party']
+    ['cookies', 'Cookie and Browser Storage Notice', 'localStorage', 'third-party practices']
   ];
   for (const [key, heading, first, second] of cases) {
     await page.locator('#app-footer [data-legal="' + key + '"]').click();
