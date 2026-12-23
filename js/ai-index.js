@@ -76,7 +76,7 @@
  async function indexChunks(chunks,providerId,options={}){
   if(!root.FinSysStorage?.putAiIndexBatch)throw new Error('FinSys AI index storage is unavailable.');
   const job={id:stableId('job',chunks[0]?.sourceId||'empty',providerId),sourceId:chunks[0]?.sourceId||null,providerId,status:'indexing',total:chunks.length,completed:0,updatedAt:new Date().toISOString()};
-  await root.FinSysStorage.putAiIndexBatch({chunks,job});
+  await root.FinSysStorage.putAiIndexBatch({chunks,job,replaceSource:true});
   try{
    const vectors=await embedChunks(chunks,providerId,{batchSize:options.batchSize,onProgress:p=>{job.completed=p.completed;job.updatedAt=new Date().toISOString();options.onProgress?.(p);}});
    await root.FinSysStorage.putAiIndexBatch({vectors,job:{...job,status:'ready',completed:vectors.length,updatedAt:new Date().toISOString()}});
