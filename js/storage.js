@@ -51,9 +51,10 @@
   }catch(e){try{tx.abort();}catch(_){}throw normalizeError(e);}
  }
  async function clear(){const db=await open(),tx=db.transaction(STORES,'readwrite'),done=txDone(tx);STORES.forEach(n=>tx.objectStore(n).clear());await done;}
- async function putAiIndexBatch({chunks=[],vectors=[],job}={}){
+ async function putAiIndexBatch({chunks=[],vectors=[],job,replaceSource=false}={}){
   const db=await open(),tx=db.transaction(['ai_chunks','ai_vectors','ai_index_jobs'],'readwrite'),done=txDone(tx);
   try{
+   if(replaceSource){const sourceId=job?.sourceId||chunks[0]?.sourceId;if(!sourceId)throw new Error('A sourceId is required when replacing an AI index.');const [oldChunks,oldVectors,oldJobs]=await Promise.all([request(tx.objectStore('ai_chunks').getAll()),request(tx.objectStore('ai_vectors').getAll()),request(tx.objectStore('ai_index_jobs').getAll())]);for(const x of oldChunks)if(x.sourceId===sourceId)tx.objectStore('ai_chunks').delete(x.id);for(const x of oldVectors)if(x.sourceId===sourceId)tx.objectStore('ai_vectors').delete(x.id);for(const x of oldJobs)if(x.sourceId===sourceId)tx.objectStore('ai_index_jobs').delete(x.id);}
    for(const chunk of chunks)tx.objectStore('ai_chunks').put(chunk);
    for(const vector of vectors)tx.objectStore('ai_vectors').put(vector);
    if(job)tx.objectStore('ai_index_jobs').put(job);
