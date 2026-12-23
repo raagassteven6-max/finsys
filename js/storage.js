@@ -1,13 +1,82 @@
-/* FinSys local-first persistence. IndexedDB holds imported files, datasets, mappings and workbook state. */
+/* FinSys local-first persistence. IndexedDB stores authoritative app data and rebuildable AI indexes separately. */
 (function(root){
  'use strict';
- const DB_NAME='finsys-client-data',DB_VERSION=2,STORES=['files','datasets','profiles','meta','history'];let opening;
- function open(){if(!root.indexedDB)return Promise.reject(new Error('IndexedDB is unavailable in this browser. FinSys cannot save durable local data.'));if(opening)return opening;opening=new Promise((resolve,reject)=>{const req=root.indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{const db=req.result;for(const n of STORES)if(!db.objectStoreNames.contains(n))db.createObjectStore(n,{keyPath:n==='meta'?'key':'id'});};req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>{db.close();opening=null;};resolve(db);};req.onerror=()=>{opening=null;reject(req.error||new Error('Could not open local browser storage.'));};req.onblocked=()=>{opening=null;reject(new Error('Local storage upgrade is blocked by another open FinSys tab. Close other FinSys tabs and retry.'));};});return opening;}
+ const DB_NAME='finsys-client-data',DB_VERSION=3;
+ const STORES=['files','datasets','profiles','meta','history','ai_chunks','ai_vectors','ai_index_jobs'];
+ let opening;
+ function open(){
+  if(!root.indexedDB)return Promise.reject(new Error('IndexedDB is unavailable in this browser. FinSys cannot save durable local data.'));
+  if(opening)return opening;
+  opening=new Promise((resolve,reject)=>{
+   const req=root.indexedDB.open(DB_NAME,DB_VERSION);
+   req.onupgradeneeded=()=>{
+    const db=req.result;
+    for(const n of STORES)if(!db.objectStoreNames.contains(n))db.createObjectStore(n,{keyPath:n==='meta'?'key':'id'});
+   };
+   req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>{db.close();opening=null;};resolve(db);};
+   req.onerror=()=>{opening=null;reject(req.error||new Error('Could not open local browser storage.'));};
+   req.onblocked=()=>{opening=null;reject(new Error('Local storage upgrade is blocked by another open FinSys tab. Close other FinSys tabs and retry.'));};
+  });
+  return opening;
+ }
  const request=req=>new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('Local storage request failed.'));});
  const txDone=tx=>new Promise((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error||new Error('Local storage transaction was aborted.'));tx.onerror=()=>reject(tx.error||new Error('Local storage transaction failed.'));});
- function normalizeError(e){if(e?.name==='QuotaExceededError'||e?.name==='NS_ERROR_DOM_QUOTA_REACHED')return new Error('Browser storage is full. Your current in-memory work is still open, but the latest changes were not saved. Export or remove unneeded files, then retry.');if(e?.name==='SecurityError')return new Error('Browser storage is blocked by privacy settings. Allow site storage for FinSys, then retry.');return new Error('Could not save to this browser: '+(e?.message||String(e)));}
- async function save(state,workbook){const db=await open(),tx=db.transaction(STORES,'readwrite'),done=txDone(tx);try{for(const n of ['files','datasets','profiles','history'])tx.objectStore(n).clear();for(const x of state.items||[])tx.objectStore('files').put({...x});for(const x of state.datasets||[])tx.objectStore('datasets').put(x);for(const [id,mapping] of Object.entries(state.mappingProfiles||{}))tx.objectStore('profiles').put({id,mapping});for(const event of state.history||[])tx.objectStore('history').put(event);const meta=tx.objectStore('meta');meta.put({key:'state',schemaVersion:DB_VERSION,activeDatasetId:state.activeDatasetId||'sample',nextId:state.nextId||1,savedAt:new Date().toISOString(),patchQueue:typeof SYSTEM_STATE!=='undefined'?(SYSTEM_STATE.patchQueue||[]):[]});if(workbook)meta.put({key:'workbook',schemaVersion:DB_VERSION,payload:workbook});await done;try{const persistenceRequest=root.navigator?.storage?.persist?.();if(persistenceRequest?.catch)persistenceRequest.catch(()=>{});}catch(_){}return{savedAt:new Date().toISOString()};}catch(e){try{tx.abort();}catch(_){}try{await done;}catch(_){}throw normalizeError(e);}}
- async function load(){const db=await open(),tx=db.transaction(STORES,'readonly'),done=txDone(tx);try{const [files,datasets,profiles,metaRows,history]=await Promise.all([request(tx.objectStore('files').getAll()),request(tx.objectStore('datasets').getAll()),request(tx.objectStore('profiles').getAll()),request(tx.objectStore('meta').getAll()),request(tx.objectStore('history').getAll())]);await done;const meta=Object.fromEntries(metaRows.map(x=>[x.key,x]));return{files,datasets,history,mappingProfiles:Object.fromEntries(profiles.map(x=>[x.id,x.mapping])),activeDatasetId:meta.state?.activeDatasetId||'sample',nextId:meta.state?.nextId||1,patchQueue:meta.state?.patchQueue||[],workbook:meta.workbook?.payload||null,savedAt:meta.state?.savedAt||null};}catch(e){try{tx.abort();}catch(_){}throw normalizeError(e);}}
+ function normalizeError(e){
+  if(e?.name==='QuotaExceededError'||e?.name==='NS_ERROR_DOM_QUOTA_REACHED')return new Error('Browser storage is full. Your current in-memory work is still open, but the latest changes were not saved. Export or remove unneeded files, then retry.');
+  if(e?.name==='SecurityError')return new Error('Browser storage is blocked by privacy settings. Allow site storage for FinSys, then retry.');
+  return new Error('Could not save to this browser: '+(e?.message||String(e)));
+ }
+ async function save(state,workbook){
+  const db=await open(),tx=db.transaction(['files','datasets','profiles','meta','history'],'readwrite'),done=txDone(tx);
+  try{
+   for(const n of ['files','datasets','profiles','history'])tx.objectStore(n).clear();
+   for(const x of state.items||[])tx.objectStore('files').put({...x});
+   for(const x of state.datasets||[])tx.objectStore('datasets').put(x);
+   for(const [id,mapping] of Object.entries(state.mappingProfiles||{}))tx.objectStore('profiles').put({id,mapping});
+   for(const event of state.history||[])tx.objectStore('history').put(event);
+   const meta=tx.objectStore('meta');
+   meta.put({key:'state',schemaVersion:DB_VERSION,activeDatasetId:state.activeDatasetId||'sample',nextId:state.nextId||1,savedAt:new Date().toISOString(),patchQueue:typeof SYSTEM_STATE!=='undefined'?(SYSTEM_STATE.patchQueue||[]):[]});
+   if(workbook)meta.put({key:'workbook',schemaVersion:DB_VERSION,payload:workbook});
+   await done;
+   try{const persistenceRequest=root.navigator?.storage?.persist?.();if(persistenceRequest?.catch)persistenceRequest.catch(()=>{});}catch(_){}
+   return{savedAt:new Date().toISOString()};
+  }catch(e){try{tx.abort();}catch(_){}try{await done;}catch(_){}throw normalizeError(e);}
+ }
+ async function load(){
+  const db=await open(),tx=db.transaction(['files','datasets','profiles','meta','history'],'readonly'),done=txDone(tx);
+  try{
+   const [files,datasets,profiles,metaRows,history]=await Promise.all([request(tx.objectStore('files').getAll()),request(tx.objectStore('datasets').getAll()),request(tx.objectStore('profiles').getAll()),request(tx.objectStore('meta').getAll()),request(tx.objectStore('history').getAll())]);
+   await done;const meta=Object.fromEntries(metaRows.map(x=>[x.key,x]));
+   return{files,datasets,history,mappingProfiles:Object.fromEntries(profiles.map(x=>[x.id,x.mapping])),activeDatasetId:meta.state?.activeDatasetId||'sample',nextId:meta.state?.nextId||1,patchQueue:meta.state?.patchQueue||[],workbook:meta.workbook?.payload||null,savedAt:meta.state?.savedAt||null};
+  }catch(e){try{tx.abort();}catch(_){}throw normalizeError(e);}
+ }
  async function clear(){const db=await open(),tx=db.transaction(STORES,'readwrite'),done=txDone(tx);STORES.forEach(n=>tx.objectStore(n).clear());await done;}
- root.FinSysStorage={open,save,load,clear,version:DB_VERSION};
+ async function putAiIndexBatch({chunks=[],vectors=[],job}={}){
+  const db=await open(),tx=db.transaction(['ai_chunks','ai_vectors','ai_index_jobs'],'readwrite'),done=txDone(tx);
+  try{
+   for(const chunk of chunks)tx.objectStore('ai_chunks').put(chunk);
+   for(const vector of vectors)tx.objectStore('ai_vectors').put(vector);
+   if(job)tx.objectStore('ai_index_jobs').put(job);
+   await done;return{chunks:chunks.length,vectors:vectors.length,jobId:job?.id||null};
+  }catch(e){try{tx.abort();}catch(_){}try{await done;}catch(_){}throw normalizeError(e);}
+ }
+ async function getAiIndex(){
+  const db=await open(),tx=db.transaction(['ai_chunks','ai_vectors','ai_index_jobs'],'readonly'),done=txDone(tx);
+  try{const [chunks,vectors,jobs]=await Promise.all([request(tx.objectStore('ai_chunks').getAll()),request(tx.objectStore('ai_vectors').getAll()),request(tx.objectStore('ai_index_jobs').getAll())]);await done;return{chunks,vectors,jobs};}
+  catch(e){try{tx.abort();}catch(_){}throw normalizeError(e);}
+ }
+ async function deleteAiSource(sourceId){
+  if(!sourceId)throw new Error('A source ID is required to delete its AI index.');
+  const db=await open(),tx=db.transaction(['ai_chunks','ai_vectors','ai_index_jobs'],'readwrite'),done=txDone(tx);
+  try{
+   const [chunks,vectors,jobs]=await Promise.all([request(tx.objectStore('ai_chunks').getAll()),request(tx.objectStore('ai_vectors').getAll()),request(tx.objectStore('ai_index_jobs').getAll())]);
+   let removedChunks=0,removedVectors=0;
+   for(const x of chunks)if(x.sourceId===sourceId){tx.objectStore('ai_chunks').delete(x.id);removedChunks++;}
+   for(const x of vectors)if(x.sourceId===sourceId){tx.objectStore('ai_vectors').delete(x.id);removedVectors++;}
+   for(const x of jobs)if(x.sourceId===sourceId)tx.objectStore('ai_index_jobs').delete(x.id);
+   await done;return{sourceId,removedChunks,removedVectors};
+  }catch(e){try{tx.abort();}catch(_){}throw normalizeError(e);}
+ }
+ async function clearAiIndex(){const db=await open(),tx=db.transaction(['ai_chunks','ai_vectors','ai_index_jobs'],'readwrite'),done=txDone(tx);['ai_chunks','ai_vectors','ai_index_jobs'].forEach(n=>tx.objectStore(n).clear());await done;}
+ root.FinSysStorage={open,save,load,clear,putAiIndexBatch,getAiIndex,deleteAiSource,clearAiIndex,version:DB_VERSION,stores:STORES.slice()};
 })(window);
