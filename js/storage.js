@@ -36,7 +36,7 @@
    for(const event of state.history||[])tx.objectStore('history').put(event);
    const meta=tx.objectStore('meta');
    meta.put({key:'state',schemaVersion:DB_VERSION,activeDatasetId:state.activeDatasetId||'sample',nextId:state.nextId||1,savedAt:new Date().toISOString(),patchQueue:typeof SYSTEM_STATE!=='undefined'?(SYSTEM_STATE.patchQueue||[]):[]});
-   if(workbook)meta.put({key:'workbook',schemaVersion:DB_VERSION,payload:workbook});
+   if(workbook)meta.put({key:'workbook',schemaVersion:DB_VERSION,payload:workbook});else meta.delete('workbook');
    await done;
    try{const persistenceRequest=root.navigator?.storage?.persist?.();if(persistenceRequest?.catch)persistenceRequest.catch(()=>{});}catch(_){}
    return{savedAt:new Date().toISOString()};
