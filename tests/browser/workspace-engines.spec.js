@@ -153,7 +153,7 @@ test('original engine buttons execute the selected workspace adapter instead of 
  await p.locator('[data-field="currency"]').selectOption('currency');
  await p.locator('#calc-op').selectOption('average');
  await p.locator('#calc-curr').fill('USD');
- await p.getByRole('button',{name:'Calculate Metrics'}).click();
+ await p.locator('[data-role="run"]').click();
  await expect(p.locator('[data-role="status"]')).toContainText('using average');
  await expect(p.locator('#out-calc-results')).toContainText('62.75');
  await expect(p.locator('#out-calc-results')).toContainText('original-button.csv');
@@ -181,7 +181,7 @@ test('original reconciliation button shares the mapped two-table matcher and its
  await p.locator('[data-date-window]').fill('0');
  await p.locator('#match-input-tol').fill('0.50');
  await p.locator('#match-input-window').fill('0');
- await p.getByRole('button',{name:'Execute Match Engine'}).click();
+ await p.locator('[data-role="run"]').click();
  await expect(p.locator('[data-role="status"]')).toContainText('2 matched');
  await expect(p.locator('#out-matcher-results')).toContainText('compare.csv');
 });
@@ -198,13 +198,13 @@ test('original duplicate, resolver and discrepancy buttons use their mapped work
  await openEngine(page,'duplicates');
  let p=page.locator('sl-tab-panel[name="duplicates"]');
  await p.locator('[data-field="duplicate key"]').selectOption('reference');
- await p.getByRole('button',{name:'Execute Duplicate Scan'}).click();
+ await p.locator('[data-role="run"]').click();
  await expect(p.locator('#out-dup-results')).toContainText('DUP-0001');
  await openEngine(page,'resolver');
  p=page.locator('sl-tab-panel[name="resolver"]');
  await p.locator('[data-field="entity field"]').selectOption('vendor');
  await p.locator('#resolver-q').fill('Acme');
- await p.getByRole('button',{name:'Search Entities'}).click();
+ await p.locator('[data-role="run"]').click();
  await expect(p.locator('#out-resolver-results')).toContainText('Acme Services');
  await openEngine(page,'gapfinder');
  p=page.locator('sl-tab-panel[name="gapfinder"]');
@@ -212,7 +212,7 @@ test('original duplicate, resolver and discrepancy buttons use their mapped work
  await p.locator('#gap-target').fill('30');
  await p.locator('#gap-tol').fill('0');
  await p.locator('#gap-maxk').fill('2');
- await p.getByRole('button',{name:'Run Solver'}).click();
+ await p.locator('[data-role="run"]').click();
  await expect(p.locator('#out-gap-results')).toContainText('rec_');
  await expect(p.locator('#out-gap-results')).toContainText('30');
  const raw=await page.evaluate(()=>FILES_STATE.datasets[0].tables[0].records.map(r=>r.raw_values));
