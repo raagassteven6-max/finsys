@@ -34,6 +34,7 @@ test('AI index storage persists independently and source deletion removes derive
   FinSysAIIndex.registerEmbeddingProvider({id:'persist-test',embed:async texts=>texts.map(()=>[0.1,0.2,0.3])});
   const chunks=FinSysAIIndex.chunkRecords([{id:'r1',raw_values:{Amount:'12.00'},source:{rowNumber:4}}],{sourceId:'delete-me',sourceName:'source.csv'});
   await FinSysAIIndex.indexChunks(chunks,'persist-test');
+  await FinSysAIIndex.indexChunks(chunks,'persist-test');
   const before=await FinSysStorage.getAiIndex();
   const removed=await FinSysStorage.deleteAiSource('delete-me');
   const after=await FinSysStorage.getAiIndex();
