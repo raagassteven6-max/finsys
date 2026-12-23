@@ -1,6 +1,6 @@
 # FinSys AI Integration Architecture
 
-**Status:** Architecture specification — not runtime implementation  
+**Status:** Architecture specification with initial runtime indexing foundation implemented  
 **Applies to:** Current browser-first FinSys application  
 **Baseline inspected:** `main` at `43a17d780123a0f345ebd1d91a86e460eea28539`  
 **Principle:** Deterministic financial computation remains authoritative. AI provides evidence-backed interpretation and assistance only.
@@ -14,7 +14,7 @@
 5. Keep private financial data local by default and make external processing explicit.
 6. Make AI outputs inspectable, testable, reproducible and safe to reject.
 
-This document describes the target architecture. It does not claim that embeddings, vector search, an LLM provider, or AI engine instructions are already implemented.
+The initial runtime foundation now includes source-aware chunking, an injectable embedding-provider contract, vector validation, cosine similarity, and separate IndexedDB stores for chunks, vectors and indexing jobs. No production embedding model is bundled or selected yet; no LLM provider, vector search UI or AI engine execution is enabled. Engine instruction files remain specifications until their execution gateway is implemented.
 
 ## 2. Current application baseline
 
@@ -30,6 +30,18 @@ The inspected application is a browser-first JavaScript application. Current rel
 The existing data model preserves raw values and source context, including file identity, worksheet/table and source-row information where available. This provenance must be carried forward rather than reconstructed from AI output.
 
 Current persistence is browser-local. This specification therefore does not assume a server database, hosted vector store, authentication service or backend API already exists.
+
+## 2.1 Implemented indexing foundation
+
+The first runtime slice is intentionally provider-neutral and local-first:
+
+- `js/ai-index.js` creates document chunks and atomic record chunks while retaining source, dataset, workspace, worksheet/table, row and extraction metadata.
+- Embedding providers are registered through an explicit `embed(texts)` contract. The interface validates vector cardinality, numeric finiteness and consistent dimensions; no network provider is registered by default.
+- `js/storage.js` uses IndexedDB schema version 3 and adds `ai_chunks`, `ai_vectors` and `ai_index_jobs` stores. These stores are separate from authoritative files and datasets.
+- Reindexing replaces a source's prior derived chunks and vectors; source deletion removes its derived index and job records.
+- The current browser tests cover chunk provenance, row-level exact values, provider validation, idempotent reindexing, source deletion and schema upgrade.
+
+This foundation does not yet download or run an embedding model. A model must pass the mobile-memory, latency, retrieval-quality, licensing and offline/privacy evaluation before it is bundled. No model weights or hosted service are fetched at runtime in this phase.
 
 ## 3. Non-negotiable system boundaries
 
