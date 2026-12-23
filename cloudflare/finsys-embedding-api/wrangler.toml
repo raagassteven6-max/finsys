@@ -1,0 +1,21 @@
+name = "finsys-embedding-api"
+main = "worker.js"
+compatibility_date = "2026-12-23"
+workers_dev = true
+preview_urls = false
+
+[ai]
+binding = "AI"
+
+[vars]
+SUPABASE_URL = "https://nxjopikdvjxdywthtmum.supabase.co"
+SUPABASE_ANON_KEY = "sb_publishable_heUl5FVuTqN6GMEqWLclhA_gFz220sR"
+ALLOWED_ORIGIN = "https://raagassteven6-max.github.io"
+
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "8112301"
+
+[ratelimits.simple]
+limit = 12
+period = 60
