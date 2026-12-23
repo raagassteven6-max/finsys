@@ -28,7 +28,7 @@ test('all footer legal notices open complete, distinct and current content', asy
     await expect(page.locator('#legal-title')).toHaveText(heading);
     await expect(page.locator('#legal-body')).toContainText(first);
     await expect(page.locator('#legal-body')).toContainText(second);
-    await expect(page.locator('#legal-body')).toContainText('Last updated: 18 December 2026');
+    await expect(page.locator('#legal-body')).toContainText('Last updated: 23 December 2026');
     await expect(page.locator('#legal-body')).not.toContainText('Steven Edward R.');
     await page.locator('#legal-modal button[aria-label="Close"]').click();
   }
