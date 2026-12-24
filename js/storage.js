@@ -12,8 +12,8 @@
    req.onupgradeneeded=()=>{
     const db=req.result;
     for(const n of STORES)if(!db.objectStoreNames.contains(n))db.createObjectStore(n,{keyPath:n==='meta'?'key':'id'});
-    // Existing v1-v3 stores are retained in place: upgrade is additive and never clears user records.
-    const meta=db.objectStore('meta');meta.put({key:'schema-migration',from:req.oldVersion,to:DB_VERSION,at:new Date().toISOString(),status:'complete'});
+    // Existing stores are retained in place. Do not write migration metadata here:
+    // legacy meta stores may use a different keyPath, and a DataError aborts the entire upgrade.
    };
    req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>{db.close();opening=null;};resolve(db);};
    req.onerror=()=>{opening=null;reject(req.error||new Error('Could not open local browser storage.'));};
