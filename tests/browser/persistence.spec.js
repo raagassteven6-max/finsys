@@ -1,6 +1,6 @@
 import{test,expect}from'@playwright/test';import{mkdtempSync,rmSync}from'node:fs';import{tmpdir}from'node:os';import{join}from'node:path';
 test('imported files, datasets, mappings and active workspace survive a full reload',async({page})=>{
- await page.goto('/');await page.evaluate(()=>window.FinSysReady);expect(await page.evaluate(()=>FinSysStorage.version)).toBe(3);await page.locator('button[data-nav="files"]').click();await expect(page.locator('#dataset-workspace')).toBeVisible();
+ await page.goto('/');await page.evaluate(()=>window.FinSysReady);expect(await page.evaluate(()=>FinSysStorage.version)).toBe(4);await page.locator('button[data-nav="files"]').click();await expect(page.locator('#dataset-workspace')).toBeVisible();
  const csv='Reference,Vendor,Amount,Currency,Date\nINV-LOCAL,Harbor Services,125.50,USD,2026-12-01';
  await page.locator('#files-input').setInputFiles({name:'local-persistence.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});await page.evaluate(()=>window.lastImportPromise);
  await page.locator('[data-ud-name="Reference"]').fill('reference_id');await page.locator('[data-ud-name="Reference"]').dispatchEvent('change');await page.locator('#save-mapping-profile').click();await page.locator('#import-commit').click();
@@ -19,7 +19,7 @@ test('staged workbook edits survive reload and remain exportable',async({page})=
  const restored=await page.evaluate(async()=>{const rows=WorkbookProcessor.rows('Payments'),exported=WorkbookProcessor.exportFile(),parsed=XLSX.read(await exported.arrayBuffer(),{type:'array'});return{source:WorkbookProcessor.snapshot().sourceName,patches:WorkbookProcessor.snapshot().patches.length,value:parsed.Sheets.Payments.B2.v,rows:rows.rows.length};});
  expect(restored.source).toBe('persistent-workbook.xlsx');expect(restored.patches).toBe(1);expect(restored.value).toBe(42.5);expect(restored.rows).toBe(1);
 });
-test('version 1 browser data upgrades to version 3 without deleting existing records',async({page})=>{
+test('version 1 browser data upgrades to version 4 without deleting existing records',async({page})=>{
  await page.goto('/tests/fixtures/indexeddb-v1-seed.html');
  await page.evaluate(()=>window.seedReady);
  await page.goto('/');
@@ -27,9 +27,9 @@ test('version 1 browser data upgrades to version 3 without deleting existing rec
  const migrated=await page.evaluate(async()=>{
   const db=await FinSysStorage.open();
   const stores=[...db.objectStoreNames];
-  return{version:db.version,historyStore:stores.includes('history'),fileName:FILES_STATE.items.find(x=>x.id==='legacy-file')?.name,fileIsFile:FILES_STATE.items.find(x=>x.id==='legacy-file')?.file instanceof File,dataset:FILES_STATE.datasets.find(x=>x.id==='legacy-dataset'),profile:FILES_STATE.mappingProfiles['legacy-signature']};
+  return{version:db.version,stores,historyStore:stores.includes('history'),fileName:FILES_STATE.items.find(x=>x.id==='legacy-file')?.name,fileIsFile:FILES_STATE.items.find(x=>x.id==='legacy-file')?.file instanceof File,dataset:FILES_STATE.datasets.find(x=>x.id==='legacy-dataset'),profile:FILES_STATE.mappingProfiles['legacy-signature']};
  });
- expect(migrated.version).toBe(3);
+ expect(migrated.version).toBe(4);\n expect(migrated.stores).toContain('recovery');
  expect(migrated.historyStore).toBe(true);
  expect(migrated.fileName).toBe('legacy.csv');
  expect(migrated.fileIsFile).toBe(true);
@@ -55,3 +55,14 @@ test('IndexedDB data survives a full browser process restart',async({browser})=>
 
 test('clearing workbook state removes its stored snapshot instead of resurrecting an old workbook',async({page})=>{await page.goto('/');await page.evaluate(()=>window.FinSysReady);const result=await page.evaluate(async()=>{const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([['A'],[1]]),'Sheet1');const file=new File([XLSX.write(book,{bookType:'xlsx',type:'array'})],'stale.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});await WorkbookProcessor.load(file);await persistClientState();WorkbookProcessor.restore(null);await FinSysStorage.save(FILES_STATE,null);return(await FinSysStorage.load()).workbook;});expect(result).toBeNull();});
 test('a corrupt workbook snapshot does not prevent restoring the rest of browser data',async({page})=>{await page.goto('/');await page.evaluate(()=>window.FinSysReady);await page.evaluate(async()=>{FILES_STATE.items.push({id:'recovery-file',name:'recovery.csv',size:12,uploadedAt:'today',updatedAt:'today',uploadedBy:'This browser',file:new File(['a,b\\n1,2'],'recovery.csv',{type:'text/csv'})});FILES_STATE.datasets.push({id:'recovery-dataset',name:'Recovered dataset',ledger:[],invoices:[],tables:[],sources:[],count:0});await FinSysStorage.save(FILES_STATE,{sourceName:'broken.xlsx',bytes:new Uint8Array([1,2,3]).buffer,patches:[]});});await page.reload();await page.evaluate(()=>window.FinSysReady);const recovered=await page.evaluate(()=>({file:FILES_STATE.items.some(x=>x.id==='recovery-file'),dataset:FILES_STATE.datasets.some(x=>x.id==='recovery-dataset'),status:document.querySelector('#finsys-storage-status').textContent}));expect(recovered.file).toBe(true);expect(recovered.dataset).toBe(true);expect(recovered.status).toContain('Workbook recovery failed');});
+
+test('v4 storage keeps a last-known-good snapshot atomically before replacing app state',async({page})=>{
+ await page.goto('/');await page.evaluate(()=>window.FinSysReady);
+ await page.evaluate(async()=>{FILES_STATE.datasets.push({id:'recoverable-v4',name:'Last good workspace',ledger:[],invoices:[],tables:[],sources:[],count:0});await FinSysStorage.save(FILES_STATE,null);FILES_STATE.datasets=[{id:'new-state',name:'New workspace',ledger:[],invoices:[],tables:[],sources:[],count:0}];await FinSysStorage.save(FILES_STATE,null);});
+ const recovery=await page.evaluate(async()=>{const db=await FinSysStorage.open(),tx=db.transaction('recovery','readonly');return await new Promise(resolve=>{const r=tx.objectStore('recovery').get('last-good');r.onsuccess=()=>resolve(r.result);r.onerror=()=>resolve(null);});});
+ expect(recovery).not.toBeNull();expect(recovery.schemaVersion).toBe(4);expect(recovery.datasets.some(d=>d.id==='recoverable-v4')).toBe(true);
+});
+test('malformed persisted dataset rows are excluded and surfaced as a recovery finding',async({page})=>{
+ await page.goto('/');await page.evaluate(()=>window.FinSysReady);await page.evaluate(async()=>{const db=await FinSysStorage.open(),tx=db.transaction('datasets','readwrite');tx.objectStore('datasets').put({id:'bad-record',name:42,rows:'not-an-array'});await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});});
+ const loaded=await page.evaluate(()=>FinSysStorage.load());expect(loaded.datasets.some(d=>d.id==='bad-record')).toBe(false);expect(loaded.invalidCount).toBeGreaterThan(0);
+});
