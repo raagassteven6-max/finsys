@@ -40,7 +40,7 @@ test('AI index storage persists independently and source deletion removes derive
   const after=await FinSysStorage.getAiIndex();
   return{before,removed,after,version:FinSysStorage.version};
  });
- expect(result.version).toBe(3);expect(result.before.chunks).toHaveLength(1);expect(result.before.vectors).toHaveLength(1);
+ expect(result.version).toBe(4);expect(result.before.chunks).toHaveLength(1);expect(result.before.vectors).toHaveLength(1);
  expect(result.before.jobs[0].status).toBe('ready');expect(result.removed.removedChunks).toBe(1);expect(result.removed.removedVectors).toBe(1);
  expect(result.after.chunks).toHaveLength(0);expect(result.after.vectors).toHaveLength(0);expect(result.after.jobs).toHaveLength(0);
 });
