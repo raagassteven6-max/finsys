@@ -29,7 +29,8 @@ test('version 1 browser data upgrades to version 4 without deleting existing rec
   const stores=[...db.objectStoreNames];
   return{version:db.version,stores,historyStore:stores.includes('history'),fileName:FILES_STATE.items.find(x=>x.id==='legacy-file')?.name,fileIsFile:FILES_STATE.items.find(x=>x.id==='legacy-file')?.file instanceof File,dataset:FILES_STATE.datasets.find(x=>x.id==='legacy-dataset'),profile:FILES_STATE.mappingProfiles['legacy-signature']};
  });
- expect(migrated.version).toBe(4);\n expect(migrated.stores).toContain('recovery');
+ expect(migrated.version).toBe(4);
+ expect(migrated.stores).toContain('recovery');
  expect(migrated.historyStore).toBe(true);
  expect(migrated.fileName).toBe('legacy.csv');
  expect(migrated.fileIsFile).toBe(true);
