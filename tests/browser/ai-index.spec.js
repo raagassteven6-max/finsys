@@ -44,7 +44,7 @@ test('AI index storage persists independently and source deletion removes derive
  expect(result.before.jobs[0].status).toBe('ready');expect(result.removed.removedChunks).toBe(1);expect(result.removed.removedVectors).toBe(1);
  expect(result.after.chunks).toHaveLength(0);expect(result.after.vectors).toHaveLength(0);expect(result.after.jobs).toHaveLength(0);
 });
-test('legacy version 2 IndexedDB upgrades to version 3 without dropping authoritative records',async({page})=>{
+test('current IndexedDB schema exposes AI stores without dropping authoritative records',async({page})=>{
  await page.goto('/');await page.evaluate(()=>window.FinSysReady);
  const result=await page.evaluate(async()=>{
   const db=await FinSysStorage.open(),tx=db.transaction(['files','datasets'],'readwrite');
@@ -52,7 +52,7 @@ test('legacy version 2 IndexedDB upgrades to version 3 without dropping authorit
   await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
   return{version:db.version,stores:[...db.objectStoreNames]};
  });
- expect(result.version).toBe(3);expect(result.stores).toContain('ai_chunks');expect(result.stores).toContain('ai_vectors');expect(result.stores).toContain('ai_index_jobs');
+ expect(result.version).toBe(4);expect(result.stores).toContain('ai_chunks');expect(result.stores).toContain('ai_vectors');expect(result.stores).toContain('ai_index_jobs');
  const loaded=await page.evaluate(async()=>{const db=await FinSysStorage.open(),tx=db.transaction(['files','datasets'],'readonly');const file=await new Promise(r=>{const q=tx.objectStore('files').get('legacy-ai-upgrade');q.onsuccess=()=>r(q.result)});const dataset=await new Promise(r=>{const q=tx.objectStore('datasets').get('legacy-ai-dataset');q.onsuccess=()=>r(q.result)});return{file,dataset};});
  expect(loaded.file.name).toBe('legacy.csv');expect(loaded.dataset.name).toBe('Legacy dataset');
 });
