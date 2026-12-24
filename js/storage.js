@@ -11,7 +11,9 @@
    const req=root.indexedDB.open(DB_NAME,DB_VERSION);
    req.onupgradeneeded=()=>{
     const db=req.result;
-    for(const n of STORES)if(!db.objectStoreNames.contains(n))db.createObjectStore(n,{keyPath:n==='meta'?'key':'id'});\n    // Existing v1-v3 stores are retained in place: upgrade is additive and never clears user records.\n    const meta=db.objectStore('meta');meta.put({key:'schema-migration',from:req.oldVersion,to:DB_VERSION,at:new Date().toISOString(),status:'complete'});
+    for(const n of STORES)if(!db.objectStoreNames.contains(n))db.createObjectStore(n,{keyPath:n==='meta'?'key':'id'});
+    // Existing v1-v3 stores are retained in place: upgrade is additive and never clears user records.
+    const meta=db.objectStore('meta');meta.put({key:'schema-migration',from:req.oldVersion,to:DB_VERSION,at:new Date().toISOString(),status:'complete'});
    };
    req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>{db.close();opening=null;};resolve(db);};
    req.onerror=()=>{opening=null;reject(req.error||new Error('Could not open local browser storage.'));};
@@ -45,7 +47,10 @@
  async function load(){
   const db=await open(),tx=db.transaction(['files','datasets','profiles','meta','history','recovery'],'readonly'),done=txDone(tx);
   try{
-   const [files,datasets,profiles,metaRows,history,recovery]=await Promise.all([request(tx.objectStore('files').getAll()),request(tx.objectStore('datasets').getAll()),request(tx.objectStore('profiles').getAll()),request(tx.objectStore('meta').getAll()),request(tx.objectStore('history').getAll()),request(tx.objectStore('recovery').get('last-good'))]);\n   // Detect structurally damaged rows instead of passing malformed state to app engines.\n   const validFiles=files.filter(x=>x&&typeof x.id==='string'&&typeof x.name==='string'),validDatasets=datasets.filter(x=>x&&typeof x.id==='string'&&typeof x.name==='string');\n   const invalidCount=(files.length-validFiles.length)+(datasets.length-validDatasets.length);
+   const [files,datasets,profiles,metaRows,history,recovery]=await Promise.all([request(tx.objectStore('files').getAll()),request(tx.objectStore('datasets').getAll()),request(tx.objectStore('profiles').getAll()),request(tx.objectStore('meta').getAll()),request(tx.objectStore('history').getAll()),request(tx.objectStore('recovery').get('last-good'))]);
+   // Detect structurally damaged rows instead of passing malformed state to app engines.
+   const validFiles=files.filter(x=>x&&typeof x.id==='string'&&typeof x.name==='string'),validDatasets=datasets.filter(x=>x&&typeof x.id==='string'&&typeof x.name==='string');
+   const invalidCount=(files.length-validFiles.length)+(datasets.length-validDatasets.length);
    await done;const meta=Object.fromEntries(metaRows.map(x=>[x.key,x]));
    return{files:validFiles,datasets:validDatasets,history:history.filter(x=>x&&typeof x.id==='string'),recovery:recovery||null,invalidCount,mappingProfiles:Object.fromEntries(profiles.map(x=>[x.id,x.mapping])),activeDatasetId:meta.state?.activeDatasetId||'sample',nextId:meta.state?.nextId||1,patchQueue:meta.state?.patchQueue||[],workbook:meta.workbook?.payload||null,savedAt:meta.state?.savedAt||null};
   }catch(e){try{tx.abort();}catch(_){}throw normalizeError(e);}
