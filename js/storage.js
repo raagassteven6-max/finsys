@@ -31,7 +31,27 @@
  async function save(state,workbook){
   const db=await open(),tx=db.transaction(['files','datasets','profiles','meta','history','recovery'],'readwrite'),done=txDone(tx);
   try{
-   for(const n of ['files','datasets','profiles','history'])tx.objectStore(n).clear();
+   // Read the currently committed state inside this same read-write transaction.
+   // The previous state is copied to recovery before any authoritative store is cleared.
+   const names=['files','datasets','profiles','meta','history'],previous={};
+   await new Promise((resolve,reject)=>{
+    let remaining=names.length;
+    for(const name of names){
+     const req=tx.objectStore(name).getAll();
+     req.onsuccess=()=>{previous[name]=req.result||[];if(--remaining===0)resolve();};
+     req.onerror=()=>reject(req.error||new Error('Could not read the previous state for recovery.'));
+    }
+   });
+   const priorMeta=Object.fromEntries((previous.meta||[]).filter(x=>x&&typeof x.key==='string').map(x=>[x.key,x]));
+   const hasPrevious=(previous.files||[]).length||(previous.datasets||[]).length||(previous.history||[]).length||priorMeta.state;
+   if(hasPrevious){
+    tx.objectStore('recovery').put({
+     id:'last-good',schemaVersion:DB_VERSION,files:previous.files||[],datasets:previous.datasets||[],
+     profiles:previous.profiles||[],history:previous.history||[],meta:priorMeta,
+     savedAt:priorMeta.state?.savedAt||new Date().toISOString()
+    });
+   }
+   for(const n of names)if(n!=='meta')tx.objectStore(n).clear();
    for(const x of state.items||[])tx.objectStore('files').put({...x});
    for(const x of state.datasets||[])tx.objectStore('datasets').put(x);
    for(const [id,mapping] of Object.entries(state.mappingProfiles||{}))tx.objectStore('profiles').put({id,mapping});
